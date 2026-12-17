@@ -161,14 +161,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{vehicle_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Live State */
+        get: operations["get_live_state_vehicles__vehicle_id__live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle_id}/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Trips */
+        get: operations["list_trips_vehicles__vehicle_id__trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle_id}/charging-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Charging Sessions */
+        get: operations["list_charging_sessions_vehicles__vehicle_id__charging_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle_id}/teslamate-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Teslamate Link */
+        get: operations["get_teslamate_link_vehicles__vehicle_id__teslamate_link_get"];
+        /** Set Teslamate Link */
+        put: operations["set_teslamate_link_vehicles__vehicle_id__teslamate_link_put"];
+        post?: never;
+        /** Delete Teslamate Link */
+        delete: operations["delete_teslamate_link_vehicles__vehicle_id__teslamate_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ChargingSessionOut */
+        ChargingSessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Energy Added Kwh */
+            energy_added_kwh: number | null;
+            /** Energy Used Kwh */
+            energy_used_kwh: number | null;
+            /** Start Soc Pct */
+            start_soc_pct: number | null;
+            /** End Soc Pct */
+            end_soc_pct: number | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            quality: components["schemas"]["Quality"];
+            /** Quality Reason */
+            quality_reason: string | null;
+            /** Source System */
+            source_system: string;
+            /** Source Entity Id */
+            source_entity_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LiveStateOut */
+        LiveStateOut: {
+            /** Source System */
+            source_system: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Stale */
+            stale: boolean;
+            /** State */
+            state: string | null;
+            /** Charging State */
+            charging_state: string | null;
+            /** Plugged In */
+            plugged_in: boolean | null;
+            /** Soc Pct */
+            soc_pct: number | null;
+            /** Usable Soc Pct */
+            usable_soc_pct: number | null;
+            /** Est Range M */
+            est_range_m: number | null;
+            /** Rated Range M */
+            rated_range_m: number | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Speed Mps */
+            speed_mps: number | null;
+            /** Power Kw */
+            power_kw: number | null;
+            /** Charger Power Kw */
+            charger_power_kw: number | null;
+            /** Odometer M */
+            odometer_m: number | null;
+            /** Outside Temp C */
+            outside_temp_c: number | null;
+            /** Inside Temp C */
+            inside_temp_c: number | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -185,10 +336,60 @@ export interface components {
             new_password: string;
         };
         /**
+         * Quality
+         * @enum {string}
+         */
+        Quality: "VALID" | "SUSPICIOUS" | "INVALID";
+        /**
          * Role
          * @enum {string}
          */
         Role: "ADMIN" | "FAMILY_MEMBER" | "USER";
+        /** TeslaMateLink */
+        TeslaMateLink: {
+            /**
+             * Car Id
+             * @description TeslaMate car id (cars.id, MQTT teslamate/cars/<id>)
+             */
+            car_id: number;
+        };
+        /** TripOut */
+        TripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Distance M */
+            distance_m: number | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Start Soc Pct */
+            start_soc_pct: number | null;
+            /** End Soc Pct */
+            end_soc_pct: number | null;
+            /** Outside Temp Avg C */
+            outside_temp_avg_c: number | null;
+            /** Speed Max Mps */
+            speed_max_mps: number | null;
+            quality: components["schemas"]["Quality"];
+            /** Quality Reason */
+            quality_reason: string | null;
+            /** Source System */
+            source_system: string;
+            /** Source Entity Id */
+            source_entity_id: string;
+        };
         /** UserCreate */
         UserCreate: {
             /** Email */
@@ -674,6 +875,210 @@ export interface operations {
         };
     };
     delete_vehicle_vehicles__vehicle_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_live_state_vehicles__vehicle_id__live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trips_vehicles__vehicle_id__trips_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_charging_sessions_vehicles__vehicle_id__charging_sessions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingSessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_teslamate_link_vehicles__vehicle_id__teslamate_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeslaMateLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_teslamate_link_vehicles__vehicle_id__teslamate_link_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeslaMateLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeslaMateLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_teslamate_link_vehicles__vehicle_id__teslamate_link_delete: {
         parameters: {
             query?: never;
             header?: never;

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`03-FRONTEND-PWA` (implemented, awaiting review)
+`04-TESLAMATE` (implemented, awaiting review)
 
 ## Overall state
 
@@ -25,6 +25,14 @@ Phase 00:
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
 
+Phase 04 (implemented, awaiting review):
+- telemetry module + TeslaMate adapter: read-only PostgreSQL import of drives and charging sessions, MQTT live state, provenance and data quality on every record (`specs/TESLAMATE.md`)
+- `ev-worker` service (same image); idles when `TESLAMATE_*` is empty, survives TeslaMate/Pi outages
+- API: live state with stale flag, trips, charging sessions, admin-only TeslaMate link per vehicle
+- tested against a TeslaMate-shaped fixture DB (SQLite); never run against the real Pi yet
+- a finished record is never re-read: later edits in TeslaMate (recalculated energy, merged drives) do not reach the import; relinking a car replays its history
+- not yet: per-sample charging curves and positions (Phase 05), Redis, UI for live SoC / trips
+
 Phase 03 (implemented, awaiting review):
 - Next.js + MUI shell, Czech UI; Light / Dark / Auto theme stored per device, no flash on load
 - explicit device-class breakpoints (phones, iPad portrait, iPad landscape/Pro, desktop, wide) in `specs/FRONTEND-DESIGN.md`; bottom navigation / rail / drawer
@@ -44,7 +52,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–03; install the PWA on an iPhone/iPad to check standalone mode and safe areas; verify on the VM (Docker startup, tests on PostgreSQL); then Phase 04 TeslaMate.
+Review Phases 01–04; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import; then Phase 05 Vehicle Intelligence.
 
 ## Rules
 

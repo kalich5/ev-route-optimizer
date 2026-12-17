@@ -67,7 +67,7 @@ Druhý datový disk: OS lze přeinstalovat bez dotyku dat a disk lze zvětšit s
 | `postgres` | PostgreSQL + PostGIS, data na disku 2 | žádný |
 | `redis` | fronta/cache | žádný |
 
-Phase 00 obsahuje `postgres`, `ev-migrate`, `ev-api`, `ev-web` (+ `cloudflared` v prod); `ev-worker` a `redis` přibudou s první úlohou, která je potřebuje.
+Běží `postgres`, `ev-migrate`, `ev-api`, `ev-worker` (od Phase 04), `ev-web` (+ `cloudflared` v prod); `redis` přibude, až živá data potřebuje víc procesů.
 
 Zjednodušení oproti seznamu v MASTER §11: optimizer, price-collector a station-collector nejsou samostatné kontejnery, ale moduly/úlohy v `ev-api` / `ev-worker`. Samostatný kontejner až když to vynutí zátěž nebo izolace selhání (např. problémový provider).
 
@@ -86,7 +86,9 @@ Ohled na výkon Raspberry Pi:
 - Live data jen z MQTT, žádné pollování Postgresu.
 
 Na straně EV:
-- `TESLAMATE_MQTT_HOST`, `TESLAMATE_DB_HOST`, přihlašovací údaje jen v `.env` (chmod 600), nikdy v Gitu.
+- `TESLAMATE_DB_URL` (role `ev_reader`), `TESLAMATE_MQTT_HOST` / `_USERNAME` / `_PASSWORD` jen v `.env` (chmod 600), nikdy v Gitu. Prázdné = integrace vypnutá, `ev-worker` jen čeká.
+- Připojení k PostgreSQL je navíc vynucené read-only (`default_transaction_read_only=on`, `statement_timeout`).
+- Import: po dávkách (200 záznamů), každou hodinu; jízda/nabíjení se importuje až po skončení.
 - Výpadek TeslaMate = stale data + varování (MASTER §3); worker se reconnectuje s backoffem.
 
 Izolace selhání je na úrovni fyzických strojů: restart/upgrade Proxmoxu nezastaví TeslaMate a naopak.

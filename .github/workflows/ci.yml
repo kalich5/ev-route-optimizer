@@ -59,7 +59,7 @@ jobs:
           CLOUDFLARE_TUNNEL_TOKEN=dummy docker compose --env-file .env.example -f docker/compose.yml -f docker/compose.prod.yml config -q
       - name: Build images
         run: docker compose --env-file .env.example -f docker/compose.yml build ev-migrate ev-web
-      - name: Migrations apply on real PostGIS
+      - name: Migrations apply on real PostGIS, API and idle worker start
         run: |
-          docker compose --env-file .env.example -f docker/compose.yml up -d --wait ev-api
+          docker compose --env-file .env.example -f docker/compose.yml up -d --wait ev-api ev-worker
           docker compose --env-file .env.example -f docker/compose.yml down -v

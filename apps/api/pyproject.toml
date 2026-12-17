@@ -10,6 +10,7 @@ dependencies = [
     "alembic",
     "psycopg[binary]",
     "argon2-cffi>=25.1.0",
+    "paho-mqtt>=2.2.0",
 ]
 
 [dependency-groups]

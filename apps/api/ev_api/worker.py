@@ -1,0 +1,89 @@
+"""Background worker: TeslaMate MQTT live state + periodic historical import.
+
+Run: python -m ev_api.worker. With TeslaMate not configured it logs and idles, so the
+container can stay up in deployments without TeslaMate.
+"""
+
+import logging
+import socket
+import time
+
+import paho.mqtt.client as mqtt
+from paho.mqtt.enums import CallbackAPIVersion
+
+from ev_api.adapters.teslamate import mqtt as tm_mqtt
+from ev_api.adapters.teslamate.source import SOURCE_SYSTEM, TeslaMateSource, make_engine
+from ev_api.db import SessionLocal
+from ev_api.modules.telemetry.importer import run_import
+from ev_api.modules.telemetry.live import LiveStateBuffer
+from ev_api.settings import settings
+
+log = logging.getLogger("ev_api.worker")
+
+
+def _start_mqtt(buffer: LiveStateBuffer) -> mqtt.Client:
+    client = mqtt.Client(
+        CallbackAPIVersion.VERSION2, client_id=f"ev-route-optimizer-{socket.gethostname()}"
+    )
+    if settings.teslamate_mqtt_username:
+        client.username_pw_set(settings.teslamate_mqtt_username, settings.teslamate_mqtt_password)
+    client.reconnect_delay_set(min_delay=1, max_delay=300)
+
+    def on_connect(c: mqtt.Client, _u: object, _f: object, reason: object, _p: object) -> None:
+        log.info("MQTT connected (%s), subscribing %s", reason, tm_mqtt.TOPIC_FILTER)
+        c.subscribe(tm_mqtt.TOPIC_FILTER)  # retained values arrive right away
+
+    def on_message(_c: mqtt.Client, _u: object, msg: mqtt.MQTTMessage) -> None:
+        parsed = tm_mqtt.parse(msg.topic, msg.payload)
+        if parsed is not None:
+            buffer.update(*parsed)
+
+    def on_connect_fail(_c: mqtt.Client, _u: object) -> None:
+        log.warning("MQTT %s unreachable, retrying with backoff", settings.teslamate_mqtt_host)
+
+    client.on_connect = on_connect
+    client.on_connect_fail = on_connect_fail
+    client.on_message = on_message
+    client.connect_async(settings.teslamate_mqtt_host, settings.teslamate_mqtt_port)
+    client.loop_start()  # own thread, reconnects with backoff
+    return client
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    if not (settings.teslamate_mqtt_host or settings.teslamate_db_url):
+        log.info("TeslaMate not configured (TESLAMATE_* empty); worker idle")
+        while True:
+            time.sleep(3600)
+
+    buffer = LiveStateBuffer(SOURCE_SYSTEM)
+    if settings.teslamate_mqtt_host:
+        _start_mqtt(buffer)
+    source = (
+        TeslaMateSource(make_engine(settings.teslamate_db_url))
+        if settings.teslamate_db_url
+        else None
+    )
+
+    next_import = 0.0
+    while True:
+        try:
+            with SessionLocal() as db:
+                buffer.flush(db)
+                if source is not None and time.monotonic() >= next_import:
+                    # Several batches per run, still bounded so the Pi is never hammered.
+                    for _ in range(25):
+                        stats = run_import(db, source, settings.teslamate_import_batch)
+                        log.info("TeslaMate import: %s", stats)
+                        if not (stats.trips or stats.charges or stats.skipped_stuck):
+                            break
+                    next_import = time.monotonic() + settings.teslamate_import_interval_s
+        except Exception:
+            # TeslaMate/Pi outage must not kill the worker; retry on the next tick.
+            log.exception("Worker tick failed")
+            next_import = time.monotonic() + 300
+        time.sleep(settings.live_flush_interval_s)
+
+
+if __name__ == "__main__":
+    main()

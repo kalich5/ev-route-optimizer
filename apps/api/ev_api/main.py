@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
-from ev_api.http import auth, users, vehicles
+from ev_api.http import auth, telemetry, users, vehicles
 from ev_api.settings import settings
 
 app = FastAPI(title="EV Route Optimizer API")
@@ -30,3 +30,4 @@ def health() -> dict[str, str]:
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(vehicles.router)
+app.include_router(telemetry.router)

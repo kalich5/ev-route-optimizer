@@ -63,7 +63,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .then(setUser)
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 401) router.replace("/login");
-        // Network failure: full navigation so the service worker serves the cached offline page.
+        // Network failure: full navigation so the service worker serves the cached offline page
+        // (a client-side router push would need the network for the RSC payload).
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         else if (error instanceof TypeError) window.location.assign("/offline");
         else console.error(error);
       });

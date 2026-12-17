@@ -41,6 +41,22 @@ services:
       retries: 5
     restart: unless-stopped
 
+  ev-worker:
+    image: ev-route-optimizer/ev-api:local
+    command: ["python", "-m", "ev_api.worker"]
+    environment:
+      <<: *api-env
+      # Empty = TeslaMate integration off; the worker then idles.
+      TESLAMATE_DB_URL: ${TESLAMATE_DB_URL:-}
+      TESLAMATE_MQTT_HOST: ${TESLAMATE_MQTT_HOST:-}
+      TESLAMATE_MQTT_PORT: ${TESLAMATE_MQTT_PORT:-1883}
+      TESLAMATE_MQTT_USERNAME: ${TESLAMATE_MQTT_USERNAME:-}
+      TESLAMATE_MQTT_PASSWORD: ${TESLAMATE_MQTT_PASSWORD:-}
+    depends_on:
+      ev-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   ev-web:
     build: ../apps/web
     image: ev-route-optimizer/ev-web:local

@@ -65,7 +65,7 @@ Signatures are indicative; finalized when the owning phase implements them.
 
 | Port | Owner module | Methods | First adapter (phase) |
 |---|---|---|---|
-| `TelemetrySource` | telemetry | `live_updates()` (stream), `trips_since(cursor)`, `charges_since(cursor)` | TeslaMate (04) |
+| `TelemetrySource` | telemetry | `trips_after(car, id, limit)`, `charges_after(car, id, limit)`; live state is pushed into `LiveStateBuffer` by the adapter's stream (MQTT) | TeslaMate (04) |
 | `RoutingProvider` | routing | `compute_routes(origin, destination, departure, alternatives)` → distance, duration, static_duration, geometry | Google Routes (06) |
 | `ChargingProvider` | stations / pricing | `get_stations()`, `get_station_status()`, `get_prices()`, `get_tariffs()`, `get_availability()` | per provider (07+) |
 
@@ -76,7 +76,7 @@ Every adapter returns data tagged with `source_system`, `source_entity_id`, `sou
 Ingest (worker, scheduled or streaming):
 
 ```text
-TeslaMate MQTT ──► telemetry: live state (Redis + last-known row in DB)
+TeslaMate MQTT ──► telemetry: live state (in-process buffer → last-known row in DB; Redis later)
 TeslaMate PG ────► telemetry: incremental import by cursor ──► vehicle_intel: recalibrate
 Providers ───────► stations: status change events (not snapshots)
                └─► pricing: price validity intervals

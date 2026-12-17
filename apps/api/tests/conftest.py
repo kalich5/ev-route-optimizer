@@ -12,7 +12,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -39,6 +39,8 @@ def engine() -> Iterator[Engine]:
     url = os.environ.get("TEST_DATABASE_URL", "sqlite://")
     if url.startswith("sqlite"):
         eng = create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
+        # SQLite ignores ON DELETE CASCADE unless foreign keys are switched on per connection.
+        event.listen(eng, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
     else:
         eng = create_engine(url)
     _alembic(eng, "head", upgrade=True)
