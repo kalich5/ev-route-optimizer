@@ -26,6 +26,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { LatLon } from "@/components/PlanMap";
+import StationReport from "@/components/StationReport";
 import { ApiError, api, type LiveState, type Plan, type PlanIn, type PlanResponse, type Vehicle } from "@/lib/api";
 
 // MapLibre is large and browser-only: load it for this page alone, never on the server.
@@ -60,6 +61,10 @@ function minutes(value: number | null | undefined): string {
 
 function signedMinutes(value: number): string {
   return `${value >= 0 ? "+" : "−"}${minutes(Math.abs(value))}`;
+}
+
+function pct(p: number): string {
+  return `${Math.round(p * 100)} %`;
 }
 
 function money(amount: string | number, currency: string): string {
@@ -357,6 +362,13 @@ export default function RoutesPage() {
                               {s.charge_min == null ? "doba nabíjení neznámá" : minutes(s.charge_min)} ·{" "}
                               {s.cost != null ? `${money(s.cost, result.currency)} (${s.card_label})` : "cena neznámá"}
                             </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {s.reliability_confidence > 0
+                                ? `Spolehlivost podle hlášení asi ${pct(s.success_probability)}`
+                                : "Spolehlivost: zatím bez hlášení rodiny"}
+                              {s.free_probability > 0.1 ? ` · možná zdarma (asi ${pct(s.free_probability)}, bez záruky)` : ""}
+                            </Typography>
+                            <StationReport stationId={s.station_id} status={s.status} />
                           </Box>
                         ))}
                         <Box component="ul" sx={{ m: 0, pl: 2.5 }}>

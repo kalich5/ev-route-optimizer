@@ -1470,6 +1470,209 @@
         }
       }
     },
+    "/stations/{station_id}/observations": {
+      "get": {
+        "tags": [
+          "stations"
+        ],
+        "summary": "List Observations",
+        "operationId": "list_observations_stations__station_id__observations_get",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response List Observations Stations  Station Id  Observations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stations"
+        ],
+        "summary": "Add Observation",
+        "operationId": "add_observation_stations__station_id__observations_post",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stations/{station_id}/observations/{obs_id}": {
+      "delete": {
+        "tags": [
+          "stations"
+        ],
+        "summary": "Delete Observation",
+        "operationId": "delete_observation_stations__station_id__observations__obs_id__delete",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "obs_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Obs Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cards": {
       "get": {
         "tags": [
@@ -2959,6 +3162,88 @@
         ],
         "title": "LoginIn"
       },
+      "ObservationIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ObservationKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ObservationIn"
+      },
+      "ObservationKind": {
+        "type": "string",
+        "enum": [
+          "WORKS",
+          "FAILED",
+          "UNKNOWN_BUT_WORKS",
+          "FREE",
+          "PRICE_INCORRECT",
+          "OFFLINE"
+        ],
+        "title": "ObservationKind",
+        "description": "What a family member reports after a visit (MASTER.md section 7)."
+      },
+      "ObservationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ObservationKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "note",
+          "author",
+          "mine",
+          "created_at"
+        ],
+        "title": "ObservationOut"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -3390,6 +3675,81 @@
           "delta_cost"
         ],
         "title": "RankEntry"
+      },
+      "ReliabilityOut": {
+        "properties": {
+          "success_probability": {
+            "type": "number",
+            "title": "Success Probability"
+          },
+          "free_probability": {
+            "type": "number",
+            "title": "Free Probability"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "reports": {
+            "type": "integer",
+            "title": "Reports"
+          },
+          "successful": {
+            "type": "integer",
+            "title": "Successful"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "price_incorrect": {
+            "type": "integer",
+            "title": "Price Incorrect"
+          },
+          "last_report_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Report At"
+          },
+          "last_incident_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Incident At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success_probability",
+          "free_probability",
+          "confidence",
+          "reports",
+          "successful",
+          "failed",
+          "free",
+          "price_incorrect",
+          "last_report_at",
+          "last_incident_at"
+        ],
+        "title": "ReliabilityOut",
+        "description": "From family reports; with none it is the prior (see confidence). Free is never a promise."
       },
       "Role": {
         "type": "string",
@@ -3833,6 +4193,9 @@
               }
             ],
             "title": "Removed At"
+          },
+          "reliability": {
+            "$ref": "#/components/schemas/ReliabilityOut"
           }
         },
         "type": "object",
@@ -3856,7 +4219,8 @@
           "data_provider",
           "licence",
           "source_timestamp",
-          "removed_at"
+          "removed_at",
+          "reliability"
         ],
         "title": "StationOut"
       },
@@ -3978,6 +4342,22 @@
               }
             ],
             "title": "Roaming"
+          },
+          "success_probability": {
+            "type": "number",
+            "title": "Success Probability"
+          },
+          "free_probability": {
+            "type": "number",
+            "title": "Free Probability"
+          },
+          "reliability_confidence": {
+            "type": "number",
+            "title": "Reliability Confidence"
+          },
+          "price_incorrect_reports": {
+            "type": "integer",
+            "title": "Price Incorrect Reports"
           }
         },
         "type": "object",
@@ -3998,7 +4378,11 @@
           "status",
           "cost",
           "card_label",
-          "roaming"
+          "roaming",
+          "success_probability",
+          "free_probability",
+          "reliability_confidence",
+          "price_incorrect_reports"
         ],
         "title": "StopOut"
       },

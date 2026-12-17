@@ -1,23 +1,34 @@
 import logging
 import time
 import uuid
+from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import CursorResult, delete, select, update
 from sqlalchemy.orm import Session
 
 from ev_api.db import utcnow
-from ev_api.modules.stations.models import Station, StationStatusEvent
+from ev_api.modules.stations.models import Station, StationObservation, StationStatusEvent
 from ev_api.modules.stations.records import (
     AvailabilityProvider,
     ChargingProvider,
+    ObservationKind,
     StationRecord,
     StationStatus,
     StatusRecord,
 )
-from ev_api.modules.stations.schemas import ConnectorOut, StationListOut, StationOut
+from ev_api.modules.stations.reliability import Reliability, reliability
+from ev_api.modules.stations.schemas import (
+    ConnectorOut,
+    ObservationIn,
+    ObservationOut,
+    ReliabilityOut,
+    StationListOut,
+    StationOut,
+)
+from ev_api.modules.users.service import display_names
 
 log = logging.getLogger(__name__)
 
@@ -164,7 +175,26 @@ def _by_source(db: Session, record: StatusRecord) -> Station | None:
     )
 
 
-def _out(station: Station, now: datetime) -> StationOut:
+def reliability_for(
+    db: Session, station_ids: list[uuid.UUID], now: datetime | None = None
+) -> dict[uuid.UUID, Reliability]:
+    """One query for any number of stations; stations without reports get the prior."""
+    now = now or utcnow()
+    reports: dict[uuid.UUID, list[tuple[ObservationKind, datetime]]] = defaultdict(list)
+    for chunk in range(0, len(station_ids), 500):  # stay under SQL parameter limits
+        rows = db.execute(
+            select(
+                StationObservation.station_id,
+                StationObservation.kind,
+                StationObservation.created_at,
+            ).where(StationObservation.station_id.in_(station_ids[chunk : chunk + 500]))
+        )
+        for station_id, kind, at in rows:
+            reports[station_id].append((kind, at))
+    return {sid: reliability(reports[sid], now) for sid in station_ids}
+
+
+def _out(station: Station, now: datetime, rel: Reliability) -> StationOut:
     return StationOut(
         id=station.id,
         name=station.name,
@@ -186,6 +216,7 @@ def _out(station: Station, now: datetime) -> StationOut:
         licence=station.licence,
         source_timestamp=station.source_timestamp,
         removed_at=station.removed_at,
+        reliability=ReliabilityOut(**asdict(rel)),
     )
 
 
@@ -213,11 +244,74 @@ def search(
         query.order_by(Station.max_power_kw.desc().nulls_last(), Station.id).limit(limit + 1)
     ).all()
     now = now or utcnow()
+    rel = reliability_for(db, [s.id for s in rows[:limit]], now)
     return StationListOut(
-        stations=[_out(s, now) for s in rows[:limit]], truncated=len(rows) > limit
+        stations=[_out(s, now, rel[s.id]) for s in rows[:limit]], truncated=len(rows) > limit
     )
 
 
 def get(db: Session, station_id: uuid.UUID, now: datetime | None = None) -> StationOut | None:
     station = db.get(Station, station_id)
-    return _out(station, now or utcnow()) if station is not None else None
+    if station is None:
+        return None
+    now = now or utcnow()
+    return _out(station, now, reliability_for(db, [station.id], now)[station.id])
+
+
+# --- family reports ----------------------------------------------------------------------------
+
+
+def _obs_out(obs: StationObservation, names: dict[uuid.UUID, str], me: uuid.UUID) -> ObservationOut:
+    return ObservationOut(
+        id=obs.id,
+        kind=obs.kind,
+        note=obs.note,
+        author=names.get(obs.user_id, "?"),
+        mine=obs.user_id == me,
+        created_at=obs.created_at,
+    )
+
+
+def add_observation(
+    db: Session, station_id: uuid.UUID, user_id: uuid.UUID, body: ObservationIn
+) -> ObservationOut | None:
+    """Reports never touch the station's source status: the next sync would overwrite them."""
+    # shortcut: no per-user rate limit or dedup; users are trusted family members.
+    if db.get(Station, station_id) is None:
+        return None
+    note = body.note.strip() if body.note else None
+    obs = StationObservation(
+        station_id=station_id, user_id=user_id, kind=body.kind, note=note or None
+    )
+    db.add(obs)
+    db.commit()
+    return _obs_out(obs, display_names(db, {user_id}), user_id)
+
+
+def observations(
+    db: Session, station_id: uuid.UUID, me: uuid.UUID, limit: int
+) -> list[ObservationOut]:
+    rows = list(
+        db.scalars(
+            select(StationObservation)
+            .where(StationObservation.station_id == station_id)
+            .order_by(StationObservation.created_at.desc(), StationObservation.id.desc())
+            .limit(limit)
+        )
+    )
+    names = display_names(db, {o.user_id for o in rows})
+    return [_obs_out(o, names, me) for o in rows]
+
+
+def delete_observation(
+    db: Session, station_id: uuid.UUID, obs_id: int, user_id: uuid.UUID, is_admin: bool
+) -> bool | None:
+    """None: no such report; False: someone else's (admins may delete any)."""
+    obs = db.get(StationObservation, obs_id)
+    if obs is None or obs.station_id != station_id:
+        return None
+    if obs.user_id != user_id and not is_admin:
+        return False
+    db.execute(delete(StationObservation).where(StationObservation.id == obs_id))
+    db.commit()
+    return True

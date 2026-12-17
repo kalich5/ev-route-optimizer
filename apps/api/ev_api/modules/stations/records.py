@@ -15,6 +15,17 @@ class StationStatus(StrEnum):
     OUT_OF_ORDER = "OUT_OF_ORDER"
 
 
+class ObservationKind(StrEnum):
+    """What a family member reports after a visit (MASTER.md section 7)."""
+
+    WORKS = "WORKS"
+    FAILED = "FAILED"
+    UNKNOWN_BUT_WORKS = "UNKNOWN_BUT_WORKS"  # source said UNKNOWN, charging worked
+    FREE = "FREE"
+    PRICE_INCORRECT = "PRICE_INCORRECT"
+    OFFLINE = "OFFLINE"
+
+
 @dataclass(frozen=True)
 class ConnectorRecord:
     kind: str | None  # source's connector title, e.g. "CCS (Type 2)"

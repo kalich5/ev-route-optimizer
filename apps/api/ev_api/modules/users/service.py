@@ -140,6 +140,10 @@ def list_users(db: Session) -> list[User]:
     return list(db.scalars(select(User).order_by(User.created_at)))
 
 
+def display_names(db: Session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+    return dict(db.execute(select(User.id, User.display_name).where(User.id.in_(ids))).all())
+
+
 def update_user(
     db: Session,
     actor: User,

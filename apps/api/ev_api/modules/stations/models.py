@@ -6,7 +6,7 @@ from sqlalchemy import JSON, Enum, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ev_api.db import Base, UTCDateTime, utcnow
-from ev_api.modules.stations.records import StationStatus
+from ev_api.modules.stations.records import ObservationKind, StationStatus
 
 _status = Enum(StationStatus, native_enum=False, length=12)
 
@@ -58,3 +58,21 @@ class StationStatusEvent(Base):
     source_status: Mapped[str | None] = mapped_column(String(100))
     started_at: Mapped[datetime] = mapped_column(UTCDateTime)
     ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class StationObservation(Base):
+    """A family member's report; shared with the whole family, never changes the source status."""
+
+    __tablename__ = "station_observations"
+    __table_args__ = (Index("ix_station_observations_station_created", "station_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    station_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stations.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[ObservationKind] = mapped_column(
+        Enum(ObservationKind, native_enum=False, length=20)
+    )
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

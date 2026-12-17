@@ -316,6 +316,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stations/{station_id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Observations */
+        get: operations["list_observations_stations__station_id__observations_get"];
+        put?: never;
+        /** Add Observation */
+        post: operations["add_observation_stations__station_id__observations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{station_id}/observations/{obs_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Observation */
+        delete: operations["delete_observation_stations__station_id__observations__obs_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cards": {
         parameters: {
             query?: never;
@@ -697,6 +732,35 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ObservationIn */
+        ObservationIn: {
+            kind: components["schemas"]["ObservationKind"];
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ObservationKind
+         * @description What a family member reports after a visit (MASTER.md section 7).
+         * @enum {string}
+         */
+        ObservationKind: "WORKS" | "FAILED" | "UNKNOWN_BUT_WORKS" | "FREE" | "PRICE_INCORRECT" | "OFFLINE";
+        /** ObservationOut */
+        ObservationOut: {
+            /** Id */
+            id: number;
+            kind: components["schemas"]["ObservationKind"];
+            /** Note */
+            note: string | null;
+            /** Author */
+            author: string;
+            /** Mine */
+            mine: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PasswordChange */
         PasswordChange: {
             /** Current Password */
@@ -833,6 +897,32 @@ export interface components {
             delta_min: number | null;
             /** Delta Cost */
             delta_cost: string | null;
+        };
+        /**
+         * ReliabilityOut
+         * @description From family reports; with none it is the prior (see confidence). Free is never a promise.
+         */
+        ReliabilityOut: {
+            /** Success Probability */
+            success_probability: number;
+            /** Free Probability */
+            free_probability: number;
+            /** Confidence */
+            confidence: number;
+            /** Reports */
+            reports: number;
+            /** Successful */
+            successful: number;
+            /** Failed */
+            failed: number;
+            /** Free */
+            free: number;
+            /** Price Incorrect */
+            price_incorrect: number;
+            /** Last Report At */
+            last_report_at: string | null;
+            /** Last Incident At */
+            last_incident_at: string | null;
         };
         /**
          * Role
@@ -982,6 +1072,7 @@ export interface components {
             source_timestamp: string | null;
             /** Removed At */
             removed_at: string | null;
+            reliability: components["schemas"]["ReliabilityOut"];
         };
         /**
          * StationStatus
@@ -1030,6 +1121,14 @@ export interface components {
             card_label: string | null;
             /** Roaming */
             roaming: boolean | null;
+            /** Success Probability */
+            success_probability: number;
+            /** Free Probability */
+            free_probability: number;
+            /** Reliability Confidence */
+            reliability_confidence: number;
+            /** Price Incorrect Reports */
+            price_incorrect_reports: number;
         };
         /** TariffIn */
         TariffIn: {
@@ -2082,6 +2181,110 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StationOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_observations_stations__station_id__observations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_observation_stations__station_id__observations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_observation_stations__station_id__observations__obs_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: string;
+                obs_id: number;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

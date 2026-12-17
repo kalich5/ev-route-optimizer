@@ -36,6 +36,7 @@ from ev_api.modules.pricing.service import tariff_terms
 from ev_api.modules.routing.records import RoutingProvider
 from ev_api.modules.routing.schemas import ScenariosIn
 from ev_api.modules.routing.service import scenarios
+from ev_api.modules.stations.reliability import excess_fail_p
 from ev_api.modules.stations.schemas import StationOut
 from ev_api.modules.stations.service import search
 from ev_api.modules.telemetry.service import live_state
@@ -146,6 +147,10 @@ def _unit_price(
         return None, 0.0
     unit = float(large[0] - small[0]) / 20
     return unit, max(0.0, float(small[0]) - 10 * unit)
+
+
+LOW_RELIABILITY = 0.8  # below the 90 % no-reports prior: someone reported failures
+MAYBE_FREE = 0.25  # well above the ~10 % prior: several free reports
 
 
 def _weights(body: PlanIn) -> dict[str, Weights]:
@@ -263,6 +268,7 @@ def plan(
                         status=station.status,
                         unit_price=unit,
                         fixed_price=fixed,
+                        fail_p=excess_fail_p(station.reliability.success_probability),
                     )
                 )
             stations_by_id = {s.id: s for s, _, _ in corridor}
@@ -366,6 +372,10 @@ def _plan_out(
                 cost=priced[0] if priced else None,
                 card_label=priced[1] if priced else None,
                 roaming=priced[2] if priced else None,
+                success_probability=station.reliability.success_probability,
+                free_probability=station.reliability.free_probability,
+                reliability_confidence=station.reliability.confidence,
+                price_incorrect_reports=station.reliability.price_incorrect,
             )
         )
     total = (
@@ -396,6 +406,19 @@ def _plan_out(
             reasons.append(f"U některé zastávky nemáte tarif v {currency}: cena neúplná")
         if any(s.status != "AVAILABLE" for s in stops):
             reasons.append("Obsazenost stanic neznámá (bez živých dat)")
+        for s in stops:
+            if s.success_probability < LOW_RELIABILITY:
+                reasons.append(
+                    f"{s.name}: rodina hlásí problémy "
+                    f"(funguje asi v {s.success_probability * 100:.0f} %)"
+                )
+            if s.free_probability >= MAYBE_FREE:
+                reasons.append(
+                    f"{s.name}: možná zdarma (asi {s.free_probability * 100:.0f} %, bez záruky; "
+                    "cena počítá s placením)"
+                )
+            if s.price_incorrect_reports:
+                reasons.append(f"{s.name}: rodina hlásí jinou cenu, zkontrolujte tarif karty")
     elif result.reason:
         reasons.append(result.reason)
     return PlanOut(

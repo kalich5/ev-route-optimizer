@@ -5,7 +5,13 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from ev_api.http.deps import CurrentUser, Db
 from ev_api.modules.stations import service
-from ev_api.modules.stations.schemas import StationListOut, StationOut
+from ev_api.modules.stations.schemas import (
+    ObservationIn,
+    ObservationOut,
+    StationListOut,
+    StationOut,
+)
+from ev_api.modules.users.models import Role
 
 router = APIRouter(prefix="/stations", tags=["stations"])
 
@@ -37,3 +43,36 @@ def get_station(station_id: uuid.UUID, user: CurrentUser, db: Db) -> StationOut:
     if station is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Station not found")
     return station
+
+
+@router.get("/{station_id}/observations", response_model=list[ObservationOut])
+def list_observations(
+    station_id: uuid.UUID,
+    user: CurrentUser,
+    db: Db,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[ObservationOut]:
+    return service.observations(db, station_id, user.id, limit)
+
+
+@router.post(
+    "/{station_id}/observations",
+    response_model=ObservationOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_observation(
+    station_id: uuid.UUID, body: ObservationIn, user: CurrentUser, db: Db
+) -> ObservationOut:
+    obs = service.add_observation(db, station_id, user.id, body)
+    if obs is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Station not found")
+    return obs
+
+
+@router.delete("/{station_id}/observations/{obs_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_observation(station_id: uuid.UUID, obs_id: int, user: CurrentUser, db: Db) -> None:
+    done = service.delete_observation(db, station_id, obs_id, user.id, user.role == Role.ADMIN)
+    if done is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Observation not found")
+    if not done:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the author or an admin can delete it")

@@ -7,6 +7,7 @@ export type LiveState = components["schemas"]["LiveStateOut"];
 export type PlanIn = components["schemas"]["PlanIn"];
 export type PlanResponse = components["schemas"]["PlanResponse"];
 export type Plan = components["schemas"]["PlanOut"];
+export type ObservationKind = components["schemas"]["ObservationKind"];
 
 export class ApiError extends Error {
   constructor(

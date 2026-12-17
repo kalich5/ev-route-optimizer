@@ -3,7 +3,8 @@
 Score (MASTER.md §2) in one unit per profile: weighted minutes and money.
   time  = driving with traffic + charging + detour + waiting per stop
   cost  = charging cost in the plan currency (unknown prices get a penalty, never 0)
-  risk  = station reliability (status not known to be free) + low battery margin
+  risk  = station reliability (status not known to be free, family-reported failures)
+          + low battery margin
 """
 
 import uuid
@@ -50,6 +51,7 @@ class Candidate:
     status: str
     unit_price: float | None  # per kWh in the plan currency at the expected ETA; None = unknown
     fixed_price: float  # session-related part of the price
+    fail_p: float = 0.0  # failure probability above the no-reports prior (0 = nothing known)
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,7 @@ class Rules:
     wait_min_per_stop: float = 3.0  # availability is mostly unknown
     unknown_status_min: float = 5.0  # reliability penalty for a stop not known to be free
     low_soc_pct: float = 20.0  # below this, each % adds a minute of battery risk
+    failure_min: float = 60.0  # a failed stop: drive on to another charger, maybe low on charge
 
 
 @dataclass(frozen=True)
@@ -105,6 +108,14 @@ class PlanResult:
     priced_cost: float = 0.0  # DP estimate of known prices in the plan currency
     unknown_price_kwh: float = 0.0
     score: float = float("inf")
+
+
+def _stop_risk(rules: Rules, cand: Candidate, arrive_soc: float) -> float:
+    return (
+        rules.unknown_status_min * (cand.status != "AVAILABLE")
+        + rules.failure_min * cand.fail_p
+        + max(0.0, rules.low_soc_pct - arrive_soc)
+    )
 
 
 def _minutes_table(curve: ChargeCurve, capacity: float, station_kw: float) -> list[float]:
@@ -198,9 +209,7 @@ def optimize(
                         if cand.unit_price is not None
                         else unknown_penalty * energy
                     )
-                    risk = rules.unknown_status_min * (cand.status != "AVAILABLE") + max(
-                        0.0, rules.low_soc_pct - arrive
-                    )
+                    risk = _stop_risk(rules, cand, arrive)
                     # Without a curve, energy stands in for time only to order the choices.
                     time_cost = (charge_min if charge_min is not None else energy) + detour_min
                     new_score = (
@@ -260,11 +269,9 @@ def optimize(
     charge_min = None if None in charge_times else sum(t for t in charge_times if t is not None)
     detour_min = sum(s.detour_km for s in stops) / max(speed, 1e-9)
     wait_min = rules.wait_min_per_stop * len(stops)
-    risk_min = sum(
-        rules.unknown_status_min * (s.candidate.status != "AVAILABLE")
-        + max(0.0, rules.low_soc_pct - s.arrive_soc)
-        for s in stops
-    ) + max(0.0, rules.low_soc_pct - arrival)
+    risk_min = sum(_stop_risk(rules, s.candidate, s.arrive_soc) for s in stops) + max(
+        0.0, rules.low_soc_pct - arrival
+    )
     return PlanResult(
         feasible=True,
         stops=stops,

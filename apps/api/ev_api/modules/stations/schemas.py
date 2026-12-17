@@ -1,9 +1,9 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from ev_api.modules.stations.records import StationStatus
+from ev_api.modules.stations.records import ObservationKind, StationStatus
 
 
 class ConnectorOut(BaseModel):
@@ -11,6 +11,35 @@ class ConnectorOut(BaseModel):
     current: str | None
     power_kw: float | None
     quantity: int
+
+
+class ReliabilityOut(BaseModel):
+    """From family reports; with none it is the prior (see confidence). Free is never a promise."""
+
+    success_probability: float
+    free_probability: float
+    confidence: float
+    reports: int
+    successful: int
+    failed: int
+    free: int
+    price_incorrect: int
+    last_report_at: datetime | None
+    last_incident_at: datetime | None
+
+
+class ObservationIn(BaseModel):
+    kind: ObservationKind
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ObservationOut(BaseModel):
+    id: int
+    kind: ObservationKind
+    note: str | None
+    author: str
+    mine: bool
+    created_at: datetime
 
 
 class StationOut(BaseModel):
@@ -34,6 +63,7 @@ class StationOut(BaseModel):
     licence: str | None
     source_timestamp: datetime | None
     removed_at: datetime | None
+    reliability: ReliabilityOut
 
 
 class StationListOut(BaseModel):

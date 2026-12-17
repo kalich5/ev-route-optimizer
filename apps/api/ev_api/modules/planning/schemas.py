@@ -48,6 +48,10 @@ class StopOut(BaseModel):
     cost: Decimal | None  # None: no tariff of yours in the plan currency applies here
     card_label: str | None
     roaming: bool | None
+    success_probability: float  # family reports; the prior when nobody reported
+    free_probability: float  # a chance, never a price: cost above ignores it
+    reliability_confidence: float
+    price_incorrect_reports: int  # family says the price here differs from what they expected
 
 
 class PlanOut(BaseModel):

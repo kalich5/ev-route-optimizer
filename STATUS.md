@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`09b-ROUTE-PLANNING-UI` (implemented, awaiting review)
+`10-STATION-INTELLIGENCE` (implemented, awaiting review)
 
 ## Overall state
 
@@ -24,6 +24,13 @@ Phase 00:
 - remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Phase 10 (implemented, awaiting review):
+- family reports per station (works, doesn't work, UNKNOWN but works, free, wrong price, offline) with an optional note; shared with the whole family; author or admin can delete; reports never change the source status
+- reliability from reports: success and free-charging probability (Beta-smoothed, no reports = prior 90 % / 10 %, newer reports weigh more, half-life 180 days), confidence, counts, last report and last incident; on `GET /stations` and `/stations/{id}`
+- planning: reported failures add risk (stations nobody reported score exactly as before), plan reasons warn about problem stations and show "maybe free" as a probability only; cost always assumes paying
+- `/routes`: reliability line and one-tap report buttons per stop; checked in the browser against the local fake API
+- not yet: success / failure inferred from TeslaMate charging sessions (Phase 11), live availability, rate limiting of reports, stations page
 
 Route planning UI (between 09 and 10, implemented, awaiting review):
 - map decision: MapLibre GL JS with OpenStreetMap raster tiles (free, no key); OSMF tile policy followed: exact tile URL, visible attribution, only tiles in view, no prefetch or offline caching (`specs/FRONTEND-DESIGN.md`)
@@ -100,7 +107,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–09; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then Phase 10.
+Review Phases 01–10; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then Phase 11.
 
 ## Rules
 
