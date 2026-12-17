@@ -101,3 +101,9 @@ Composition follows width; touch density follows `@media (pointer: coarse)`, bec
 - Safe areas: the top bar, drawer and bottom navigation pad with `env(safe-area-inset-*)` (`viewport-fit=cover`).
 - Theme: Light / Dark / Auto (system), stored on the device by MUI (`localStorage`); an inline script applies it before first paint. The dark palette uses a near-black background for OLED.
 - UI text is Czech; no i18n framework yet.
+
+## Map (decided)
+
+MapLibre GL JS with OpenStreetMap raster tiles (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), following the OSMF tile usage policy: visible "© OpenStreetMap contributors" attribution, browser default Referer, only the tiles in view, no prefetching, no offline caching (the service worker ignores cross-origin requests). Tile requests tell the OSMF which map area is viewed. Moving to self-hosted or another provider's tiles is a change of the tile URL in `components/PlanMap.tsx`. OSM raster tiles are light only, also in dark mode.
+
+Station names shown on the map are crowd-sourced (Open Charge Map) and are only ever set as text, never as HTML.

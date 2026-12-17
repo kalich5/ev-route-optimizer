@@ -3894,6 +3894,14 @@
             ],
             "title": "Operator"
           },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
           "along_km": {
             "type": "number",
             "title": "Along Km"
@@ -3977,6 +3985,8 @@
           "station_id",
           "name",
           "operator",
+          "lat",
+          "lon",
           "along_km",
           "detour_km",
           "eta",

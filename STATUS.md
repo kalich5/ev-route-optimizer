@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`09-ROUTE-OPTIMIZER` (implemented, awaiting review)
+`09b-ROUTE-PLANNING-UI` (implemented, awaiting review)
 
 ## Overall state
 
@@ -24,6 +24,13 @@ Phase 00:
 - remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Route planning UI (between 09 and 10, implemented, awaiting review):
+- map decision: MapLibre GL JS with OpenStreetMap raster tiles (free, no key); OSMF tile policy followed: exact tile URL, visible attribution, only tiles in view, no prefetch or offline caching (`specs/FRONTEND-DESIGN.md`)
+- `/routes` page: vehicle, start (car's last TeslaMate position or coordinates), destination (map tap or pasted coordinates), up to 6 departures, optional start SoC and Wh/km; profile switch, ranked plan cards with deltas, plan detail with stops, cost, card and reasons; route and stops on the map; Open Charge Map attribution
+- map loaded only on this page and only in the browser; touch: two fingers move the map, one finger scrolls the page
+- checked in the browser on phone and desktop widths against a local API with a fake Google provider (no real Google / OCM data)
+- not yet: address search (public Nominatim allows no autocomplete; Google Geocoding needs a key), saved plans, stations page map, dark map tiles
 
 Phase 09 (implemented, awaiting review):
 - pure optimizer (`modules/optimizer`): polyline decoding, DC station corridor along the route, charging-stop search (up to 3 stops, target SoC 50–90 %, reserve at chargers and destination), charge time from the vehicle's measured curve capped by station power, profiles fastest / cheapest / balanced / low risk / custom
@@ -93,7 +100,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–09; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide whether a UI phase (map, plans) comes before Phase 10.
+Review Phases 01–09; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then Phase 10.
 
 ## Rules
 

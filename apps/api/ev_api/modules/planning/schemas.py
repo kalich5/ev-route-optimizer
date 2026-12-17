@@ -34,6 +34,8 @@ class StopOut(BaseModel):
     station_id: uuid.UUID
     name: str
     operator: str | None
+    lat: float
+    lon: float
     along_km: float
     detour_km: float
     eta: datetime

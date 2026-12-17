@@ -1,9 +1,11 @@
 "use client";
 
+import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
+import Link from "next/link";
 
 import { useCurrentUser } from "@/components/AppShell";
 
@@ -20,7 +22,7 @@ export default function Home() {
           <Card sx={{ minHeight: { xs: 220, lg: "calc(100dvh - 160px)" } }}>
             <CardContent>
               <Typography variant="h6">Mapa</Typography>
-              <Typography color="text.secondary">Přijde s plánováním trasy.</Typography>
+              <Typography color="text.secondary">Mapa s trasou je v sekci Trasy.</Typography>
             </CardContent>
           </Card>
         </Grid>
@@ -28,7 +30,9 @@ export default function Home() {
           <Card>
             <CardContent>
               <Typography variant="h6">Plánování trasy</Typography>
-              <Typography color="text.secondary">Přijde ve fázi 09.</Typography>
+              <Button component={Link} href="/routes" variant="contained" sx={{ mt: 1 }}>
+                Naplánovat trasu
+              </Button>
             </CardContent>
           </Card>
         </Grid>

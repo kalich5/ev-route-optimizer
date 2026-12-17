@@ -3,6 +3,10 @@ import type { components } from "./api-schema";
 // Types generated from the FastAPI OpenAPI schema (npm run gen:api); never hand-written.
 export type User = components["schemas"]["UserOut"];
 export type Vehicle = components["schemas"]["VehicleOut"];
+export type LiveState = components["schemas"]["LiveStateOut"];
+export type PlanIn = components["schemas"]["PlanIn"];
+export type PlanResponse = components["schemas"]["PlanResponse"];
+export type Plan = components["schemas"]["PlanOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -23,7 +27,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    const detail = typeof body?.detail === "string" ? body.detail : response.statusText;
+    // FastAPI validation errors carry a list in detail; show a generic message for those.
+    const detail =
+      typeof body?.detail === "string"
+        ? body.detail
+        : response.status === 422
+          ? "Neplatné zadání."
+          : response.statusText;
     throw new ApiError(response.status, detail);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;

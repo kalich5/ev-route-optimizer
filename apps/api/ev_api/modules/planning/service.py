@@ -186,7 +186,7 @@ def plan(
         if live.stale:
             notes.add(f"SoC z TeslaMate je starý {soc_age / 60:.0f} h; zadejte aktuální.")
     else:
-        raise MissingInput("Neznámý stav baterie: zadejte start_soc_pct.")
+        raise MissingInput("Neznámý stav baterie: zadejte stav baterie při odjezdu.")
     temp = (
         body.outside_temp_c
         if body.outside_temp_c is not None
@@ -219,6 +219,7 @@ def plan(
     home_operators = [t.operator_match for t in terms if t.operator_match]
     corridors: dict[str, tuple[list[tuple[StationOut, float, float]], float]] = {}
     options: list[RouteOptionPlans] = []
+    empty_corridors = 0
     for si, scenario in enumerate(routes.scenarios):
         for ri, route in enumerate(scenario.routes):
             distance_km = route.distance_m / 1000
@@ -230,7 +231,7 @@ def plan(
                 model = consumption(db, vehicle.id, temp, speed_kmh)
                 if model is None or model.wh_per_km is None:
                     raise MissingInput(
-                        "Pro vozidlo není model spotřeby z TeslaMate: zadejte wh_per_km."
+                        "Pro vozidlo není model spotřeby z TeslaMate: zadejte spotřebu (Wh/km)."
                     )
                 wh, basis, confidence = model.wh_per_km, model.basis or "", model.confidence
                 error = model.errors.recent_mae_wh_per_km or model.errors.mae_wh_per_km or 0.0
@@ -283,7 +284,9 @@ def plan(
                 for name, w in weights.items()
             }
             if not corridor:
-                notes.add("Podél trasy nejsou známé DC stanice; data jen ze zemí v OCM_COUNTRIES.")
+                empty_corridors += 1
+                for p in plans.values():
+                    p.reasons.append("Podél této trasy nejsou známé DC stanice.")
             options.append(
                 RouteOptionPlans(
                     scenario_index=si,
@@ -298,6 +301,8 @@ def plan(
                     plans=plans,
                 )
             )
+    if options and empty_corridors == len(options):
+        notes.add("Podél trasy nejsou známé DC stanice; data jen ze zemí v OCM_COUNTRIES.")
     return PlanResponse(
         start_soc_pct=start_soc,
         soc_source=soc_source,
@@ -347,6 +352,8 @@ def _plan_out(
                 station_id=station.id,
                 name=station.name,
                 operator=station.operator,
+                lat=station.lat,
+                lon=station.lon,
                 along_km=round(stop.candidate.along_km, 1),
                 detour_km=round(stop.detour_km, 1),
                 eta=stop.eta,

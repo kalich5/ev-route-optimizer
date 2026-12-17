@@ -999,6 +999,10 @@ export interface components {
             name: string;
             /** Operator */
             operator: string | null;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
             /** Along Km */
             along_km: number;
             /** Detour Km */

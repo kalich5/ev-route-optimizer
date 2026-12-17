@@ -123,6 +123,7 @@ def test_plan_with_manual_inputs_and_tariff(anna: tuple[TestClient, str]) -> Non
     assert plan["feasible"] and len(plan["stops"]) == 1
     stop = plan["stops"][0]
     assert stop["card_label"] == "ČEZ app" and stop["roaming"] is False
+    assert stop["lat"] == pytest.approx(50.01) and 12 < stop["lon"] < 13.5
     assert plan["cost_complete"] is True and float(plan["cost"]) > 0
     # No measured curve: charging time is unknown, never guessed from charger power.
     assert stop["charge_min"] is None and plan["total_min"] is None
@@ -143,9 +144,9 @@ def test_plan_needs_soc_consumption_and_capacity(
 ) -> None:
     client, vehicle_id = anna
     no_soc = client.post("/plans", json=_body(vehicle_id, wh_per_km=200))
-    assert no_soc.status_code == 422 and "start_soc_pct" in no_soc.json()["detail"]
+    assert no_soc.status_code == 422 and "stav baterie" in no_soc.json()["detail"]
     no_model = client.post("/plans", json=_body(vehicle_id, start_soc_pct=80))
-    assert no_model.status_code == 422 and "wh_per_km" in no_model.json()["detail"]
+    assert no_model.status_code == 422 and "Wh/km" in no_model.json()["detail"]
 
     bare = client.post("/vehicles", json={"name": "Bez baterie"}).json()["id"]
     no_capacity = client.post("/plans", json=_body(bare, start_soc_pct=80, wh_per_km=200))
