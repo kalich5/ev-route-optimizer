@@ -11,6 +11,7 @@ dependencies = [
     "psycopg[binary]",
     "argon2-cffi>=25.1.0",
     "paho-mqtt>=2.2.0",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]

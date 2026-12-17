@@ -1469,10 +1469,670 @@
           }
         }
       }
+    },
+    "/cards": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "List Cards",
+        "operationId": "list_cards_cards_get",
+        "parameters": [
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CardOut"
+                  },
+                  "title": "Response List Cards Cards Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Create Card",
+        "operationId": "create_card_cards_post",
+        "parameters": [
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{card_id}": {
+      "put": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Replace Card",
+        "operationId": "replace_card_cards__card_id__put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Delete Card",
+        "operationId": "delete_card_cards__card_id__delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{card_id}/tariffs": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "List Tariffs",
+        "operationId": "list_tariffs_cards__card_id__tariffs_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TariffOut"
+                  },
+                  "title": "Response List Tariffs Cards  Card Id  Tariffs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Add Tariff",
+        "operationId": "add_tariff_cards__card_id__tariffs_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{card_id}/tariffs/{tariff_id}": {
+      "delete": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Delete Tariff",
+        "operationId": "delete_tariff_cards__card_id__tariffs__tariff_id__delete",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "tariff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tariff Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stations/{station_id}/cost": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Station Cost",
+        "operationId": "station_cost_stations__station_id__cost_get",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "current",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Current"
+            }
+          },
+          {
+            "name": "energy_kwh",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 200.0,
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "Energy Kwh"
+            }
+          },
+          {
+            "name": "charge_min",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 1440,
+              "minimum": 1,
+              "title": "Charge Min"
+            }
+          },
+          {
+            "name": "plugged_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2880,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plugged Min"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostEstimateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "CardIn": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind"
+          },
+          "monthly_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monthly Fee",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "kind",
+          "currency"
+        ],
+        "title": "CardIn"
+      },
+      "CardKind": {
+        "type": "string",
+        "enum": [
+          "RFID",
+          "APP",
+          "DIRECT",
+          "PLUG_AND_CHARGE"
+        ],
+        "title": "CardKind"
+      },
+      "CardOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind"
+          },
+          "monthly_fee": {
+            "type": "string",
+            "title": "Monthly Fee",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "kind",
+          "currency",
+          "id"
+        ],
+        "title": "CardOut"
+      },
       "ChargingCurveOut": {
         "properties": {
           "model_version": {
@@ -1761,6 +2421,123 @@
           "errors"
         ],
         "title": "ConsumptionOut"
+      },
+      "CostEstimateOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CostOptionOut"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "cheapest": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Cheapest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "options",
+          "cheapest"
+        ],
+        "title": "CostEstimateOut"
+      },
+      "CostOptionOut": {
+        "properties": {
+          "tariff_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tariff Id"
+          },
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Card Id"
+          },
+          "card_label": {
+            "type": "string",
+            "title": "Card Label"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "card_kind": {
+            "type": "string",
+            "title": "Card Kind"
+          },
+          "roaming": {
+            "type": "boolean",
+            "title": "Roaming"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "energy_cost": {
+            "type": "string",
+            "title": "Energy Cost"
+          },
+          "session_fee": {
+            "type": "string",
+            "title": "Session Fee"
+          },
+          "blocking_fee": {
+            "type": "string",
+            "title": "Blocking Fee"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "monthly_fee": {
+            "type": "string",
+            "title": "Monthly Fee"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tariff_id",
+          "card_id",
+          "card_label",
+          "provider",
+          "card_kind",
+          "roaming",
+          "currency",
+          "energy_cost",
+          "session_fee",
+          "blocking_fee",
+          "total",
+          "monthly_fee"
+        ],
+        "title": "CostOptionOut"
+      },
+      "Current": {
+        "type": "string",
+        "enum": [
+          "AC",
+          "DC",
+          "ANY"
+        ],
+        "title": "Current"
       },
       "CurveBandOut": {
         "properties": {
@@ -2532,6 +3309,255 @@
         ],
         "title": "StationStatus"
       },
+      "TariffIn": {
+        "properties": {
+          "operator_match": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Match"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Current",
+            "default": "ANY"
+          },
+          "price_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Per Kwh"
+          },
+          "session_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Session Fee",
+            "default": "0"
+          },
+          "blocking_fee_per_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Blocking Fee Per Min",
+            "default": "0"
+          },
+          "blocking_grace_min": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Blocking Grace Min",
+            "default": 0
+          },
+          "blocking_fee_cap": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocking Fee Cap"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "Europe/Prague"
+          },
+          "time_prices": {
+            "items": {
+              "$ref": "#/components/schemas/WindowIn-Input"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Time Prices"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_per_kwh"
+        ],
+        "title": "TariffIn"
+      },
+      "TariffOut": {
+        "properties": {
+          "operator_match": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Match"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Current",
+            "default": "ANY"
+          },
+          "price_per_kwh": {
+            "type": "string",
+            "title": "Price Per Kwh"
+          },
+          "session_fee": {
+            "type": "string",
+            "title": "Session Fee",
+            "default": "0"
+          },
+          "blocking_fee_per_min": {
+            "type": "string",
+            "title": "Blocking Fee Per Min",
+            "default": "0"
+          },
+          "blocking_grace_min": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Blocking Grace Min",
+            "default": 0
+          },
+          "blocking_fee_cap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocking Fee Cap"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "Europe/Prague"
+          },
+          "time_prices": {
+            "items": {
+              "$ref": "#/components/schemas/WindowIn-Output"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Time Prices"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Card Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_per_kwh",
+          "valid_from",
+          "valid_until",
+          "id",
+          "card_id"
+        ],
+        "title": "TariffOut"
+      },
       "TeslaMateLink": {
         "properties": {
           "car_id": {
@@ -2965,6 +3991,64 @@
           "created_at"
         ],
         "title": "VehicleOut"
+      },
+      "WindowIn-Input": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "time",
+            "title": "End"
+          },
+          "price_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Per Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "price_per_kwh"
+        ],
+        "title": "WindowIn"
+      },
+      "WindowIn-Output": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "time",
+            "title": "End"
+          },
+          "price_per_kwh": {
+            "type": "string",
+            "title": "Price Per Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "price_per_kwh"
+        ],
+        "title": "WindowIn"
       }
     }
   }

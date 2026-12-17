@@ -316,10 +316,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cards */
+        get: operations["list_cards_cards_get"];
+        put?: never;
+        /** Create Card */
+        post: operations["create_card_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Card */
+        put: operations["replace_card_cards__card_id__put"];
+        post?: never;
+        /** Delete Card */
+        delete: operations["delete_card_cards__card_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{card_id}/tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tariffs */
+        get: operations["list_tariffs_cards__card_id__tariffs_get"];
+        put?: never;
+        /** Add Tariff */
+        post: operations["add_tariff_cards__card_id__tariffs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{card_id}/tariffs/{tariff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Tariff */
+        delete: operations["delete_tariff_cards__card_id__tariffs__tariff_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{station_id}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Station Cost */
+        get: operations["station_cost_stations__station_id__cost_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CardIn */
+        CardIn: {
+            /** Label */
+            label: string;
+            /** Provider */
+            provider?: string | null;
+            kind: components["schemas"]["CardKind"];
+            /**
+             * Monthly Fee
+             * @default 0
+             */
+            monthly_fee: number | string;
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * CardKind
+         * @enum {string}
+         */
+        CardKind: "RFID" | "APP" | "DIRECT" | "PLUG_AND_CHARGE";
+        /** CardOut */
+        CardOut: {
+            /** Label */
+            label: string;
+            /** Provider */
+            provider?: string | null;
+            kind: components["schemas"]["CardKind"];
+            /**
+             * Monthly Fee
+             * @default 0
+             */
+            monthly_fee: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** ChargingCurveOut */
         ChargingCurveOut: {
             /** Model Version */
@@ -407,6 +535,58 @@ export interface components {
             trips_used: number;
             errors: components["schemas"]["ErrorStatsOut"];
         };
+        /** CostEstimateOut */
+        CostEstimateOut: {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /** Options */
+            options: components["schemas"]["CostOptionOut"][];
+            /** Cheapest */
+            cheapest: {
+                [key: string]: string;
+            };
+        };
+        /** CostOptionOut */
+        CostOptionOut: {
+            /**
+             * Tariff Id
+             * Format: uuid
+             */
+            tariff_id: string;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Card Label */
+            card_label: string;
+            /** Provider */
+            provider: string | null;
+            /** Card Kind */
+            card_kind: string;
+            /** Roaming */
+            roaming: boolean;
+            /** Currency */
+            currency: string;
+            /** Energy Cost */
+            energy_cost: string;
+            /** Session Fee */
+            session_fee: string;
+            /** Blocking Fee */
+            blocking_fee: string;
+            /** Total */
+            total: string;
+            /** Monthly Fee */
+            monthly_fee: string;
+        };
+        /**
+         * Current
+         * @enum {string}
+         */
+        Current: "AC" | "DC" | "ANY";
         /** CurveBandOut */
         CurveBandOut: {
             /** Soc Pct */
@@ -626,6 +806,97 @@ export interface components {
          * @enum {string}
          */
         StationStatus: "AVAILABLE" | "OCCUPIED" | "CHARGING" | "OFFLINE" | "UNKNOWN" | "OUT_OF_ORDER";
+        /** TariffIn */
+        TariffIn: {
+            /** Operator Match */
+            operator_match?: string | null;
+            /** Country */
+            country?: string | null;
+            /** @default ANY */
+            current: components["schemas"]["Current"];
+            /** Price Per Kwh */
+            price_per_kwh: number | string;
+            /**
+             * Session Fee
+             * @default 0
+             */
+            session_fee: number | string;
+            /**
+             * Blocking Fee Per Min
+             * @default 0
+             */
+            blocking_fee_per_min: number | string;
+            /**
+             * Blocking Grace Min
+             * @default 0
+             */
+            blocking_grace_min: number;
+            /** Blocking Fee Cap */
+            blocking_fee_cap?: number | string | null;
+            /**
+             * Timezone
+             * @default Europe/Prague
+             */
+            timezone: string;
+            /** Time Prices */
+            time_prices?: components["schemas"]["WindowIn-Input"][];
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
+        /** TariffOut */
+        TariffOut: {
+            /** Operator Match */
+            operator_match?: string | null;
+            /** Country */
+            country?: string | null;
+            /** @default ANY */
+            current: components["schemas"]["Current"];
+            /** Price Per Kwh */
+            price_per_kwh: string;
+            /**
+             * Session Fee
+             * @default 0
+             */
+            session_fee: string;
+            /**
+             * Blocking Fee Per Min
+             * @default 0
+             */
+            blocking_fee_per_min: string;
+            /**
+             * Blocking Grace Min
+             * @default 0
+             */
+            blocking_grace_min: number;
+            /** Blocking Fee Cap */
+            blocking_fee_cap?: string | null;
+            /**
+             * Timezone
+             * @default Europe/Prague
+             */
+            timezone: string;
+            /** Time Prices */
+            time_prices?: components["schemas"]["WindowIn-Output"][];
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+        };
         /** TeslaMateLink */
         TeslaMateLink: {
             /**
@@ -758,6 +1029,36 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** WindowIn */
+        "WindowIn-Input": {
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+            /** Price Per Kwh */
+            price_per_kwh: number | string;
+        };
+        /** WindowIn */
+        "WindowIn-Output": {
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+            /** Price Per Kwh */
+            price_per_kwh: string;
         };
     };
     responses: never;
@@ -1555,6 +1856,281 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cards_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_card_cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_card_cards__card_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_card_cards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tariffs_cards__card_id__tariffs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tariff_cards__card_id__tariffs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tariff_cards__card_id__tariffs__tariff_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                tariff_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    station_cost_stations__station_id__cost_get: {
+        parameters: {
+            query: {
+                current: components["schemas"]["Current"];
+                energy_kwh: number | string;
+                charge_min: number;
+                plugged_min?: number | null;
+                start?: string | null;
+            };
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostEstimateOut"];
                 };
             };
             /** @description Validation Error */

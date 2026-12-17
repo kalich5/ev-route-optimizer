@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`07-CHARGING-INFRASTRUCTURE` (implemented, awaiting review)
+`08-PRICING-TARIFFS` (implemented, awaiting review)
 
 ## Overall state
 
@@ -24,6 +24,13 @@ Phase 00:
 - remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Phase 08 (implemented, awaiting review):
+- pricing module: the user's own charging cards and versioned tariffs (network / roaming, country, AC/DC, kWh price, time-of-day windows, session fee, blocking fee with grace and cap, validity intervals), private per user
+- pure cost calculator: Decimal, half-up rounding, DST-safe time-of-day pricing, home tariff beats roaming, monthly fee reported but not added, currencies never mixed, no generic fallback price (`specs/PRICING.md`)
+- API: cards CRUD, tariff versions per card (409 on overlap), `GET /stations/{id}/cost`
+- `tzdata` added as a runtime dependency (time zones in the container)
+- not yet: provider price collectors (no API exists), currency conversion, per-minute / power-tier prices, day-of-week windows, Tesla idle fees, UI
 
 Phase 07 (implemented, awaiting review):
 - provider research recorded with verification date (`specs/CHARGING-PROVIDERS.md`): Open Charge Map usable; no legitimate live free/occupied source for Czechia found
@@ -78,7 +85,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–06; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 08.
+Review Phases 01–06; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 09.
 
 ## Rules
 
