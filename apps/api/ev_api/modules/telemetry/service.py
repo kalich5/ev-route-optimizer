@@ -123,6 +123,23 @@ def trips(db: Session, vehicle_id: uuid.UUID, limit: int) -> list[Trip]:
     )
 
 
+def drives_between(
+    db: Session, vehicle_id: uuid.UUID, start: datetime, end: datetime
+) -> list[tuple[datetime, float | None, float | None]]:
+    """(ended_at, distance_m, energy_kwh) of VALID drives that started in the window."""
+    rows = db.execute(
+        select(Trip.ended_at, Trip.distance_m, Trip.energy_used_kwh)
+        .where(
+            Trip.vehicle_id == vehicle_id,
+            Trip.quality == Quality.VALID,
+            Trip.started_at >= start,
+            Trip.started_at <= end,
+        )
+        .order_by(Trip.started_at)
+    )
+    return [(ended, dist, energy) for ended, dist, energy in rows]
+
+
 def charging_sessions(db: Session, vehicle_id: uuid.UUID, limit: int) -> list[ChargingSession]:
     return list(
         db.scalars(

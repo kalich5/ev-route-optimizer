@@ -23,11 +23,22 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { LatLon } from "@/components/PlanMap";
 import StationReport from "@/components/StationReport";
-import { ApiError, api, type LiveState, type Plan, type PlanIn, type PlanResponse, type Vehicle } from "@/lib/api";
+import {
+  ApiError,
+  api,
+  type LiveState,
+  type Plan,
+  type PlanIn,
+  type PlanResponse,
+  type Trip,
+  type Vehicle,
+} from "@/lib/api";
 
 // MapLibre is large and browser-only: load it for this page alone, never on the server.
 const PlanMap = dynamic(() => import("@/components/PlanMap"), {
@@ -89,6 +100,15 @@ export default function RoutesPage() {
   const [selected, setSelected] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [planBody, setPlanBody] = useState<PlanIn | null>(null);
+  const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    api<Trip[]>("/trips?active=true&limit=1")
+      .then(([t]) => setActiveTrip(t ?? null))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     api<Vehicle[]>("/vehicles")
@@ -129,6 +149,7 @@ export default function RoutesPage() {
     try {
       const response = await api<PlanResponse>("/plans", { method: "POST", body: JSON.stringify(body) });
       setResult(response);
+      setPlanBody(body);
       setSelected(0);
     } catch (e) {
       setResult(null);
@@ -139,6 +160,19 @@ export default function RoutesPage() {
         if (/baterie|Wh\/km/.test(e.message)) setAdvanced(true);
       } else setError("Plán se nepodařilo spočítat.");
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startTrip() {
+    if (!planBody || !option) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api<Trip>("/trips", { method: "POST", body: JSON.stringify({ plan: planBody, profile, option }) });
+      router.push("/routes/trip");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Cestu se nepodařilo spustit.");
       setBusy(false);
     }
   }
@@ -159,6 +193,19 @@ export default function RoutesPage() {
       <Typography variant="h4" component="h1" gutterBottom>
         Trasy
       </Typography>
+      {activeTrip && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          action={
+            <Button component={Link} href="/routes/trip" color="inherit" size="small">
+              Otevřít
+            </Button>
+          }
+        >
+          Probíhá cesta.
+        </Alert>
+      )}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 7, wide: 8 }} sx={{ height: { xs: 320, md: 420, lg: "calc(100dvh - 140px)" } }}>
           <PlanMap
@@ -378,6 +425,9 @@ export default function RoutesPage() {
                             </Typography>
                           ))}
                         </Box>
+                        <Button variant="contained" disabled={busy || !planBody} onClick={() => void startTrip()}>
+                          Spustit cestu
+                        </Button>
                         <Typography variant="caption" color="text.secondary">
                           Data stanic: Open Charge Map (CC BY 4.0).
                         </Typography>

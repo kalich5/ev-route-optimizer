@@ -12,11 +12,13 @@ from ev_api.modules.telemetry.models import (
     TeslaMateCarLink,
     Trip,
 )
+from ev_api.modules.trips.models import ActiveTrip
 from ev_api.modules.users.models import User, UserSession
 from ev_api.modules.vehicle_intel.models import TripEvaluation, VehicleModel
 from ev_api.modules.vehicles.models import Vehicle
 
 __all__ = [
+    "ActiveTrip",
     "Base",
     "ChargingCard",
     "ChargeCurvePoint",

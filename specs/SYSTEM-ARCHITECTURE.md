@@ -36,7 +36,7 @@ ev_api/
 │   ├── stations/      stations, status events, observations, reliability
 │   ├── pricing/       tariffs, cards, price intervals, effective cost
 │   ├── optimizer/     scoring and charging-stop planning (pure, no I/O)
-│   └── trips/         saved plans, active trip
+│   └── trips/         active trip: chosen plan, live progress, replan, planned vs actual
 └── adapters/          external systems, each implements a port
     ├── teslamate/     MQTT + read-only PostgreSQL; only place with TeslaMate schema knowledge
     ├── google_routes/

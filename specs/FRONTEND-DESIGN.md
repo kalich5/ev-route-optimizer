@@ -107,3 +107,9 @@ Composition follows width; touch density follows `@media (pointer: coarse)`, bec
 MapLibre GL JS with OpenStreetMap raster tiles (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), following the OSMF tile usage policy: visible "© OpenStreetMap contributors" attribution, browser default Referer, only the tiles in view, no prefetching, no offline caching (the service worker ignores cross-origin requests). Tile requests tell the OSMF which map area is viewed. Moving to self-hosted or another provider's tiles is a change of the tile URL in `components/PlanMap.tsx`. OSM raster tiles are light only, also in dark mode.
 
 Station names shown on the map are crowd-sourced (Open Charge Map) and are only ever set as text, never as HTML.
+
+## Active trip and Night Driving Mode (Phase 12)
+
+- `/routes/trip`: recommendation first, then ETA, remaining km, SoC now (with data age), expected SoC at the next charger or destination, next charger; buttons Přepočítat / Ukončit cestu / Zrušit (>= 44 px on touch). Polls every 30 s and refetches when the app becomes visible (iOS pauses timers in the background); asks for a screen wake lock where supported.
+- Stale or missing live data: a warning banner, plan values labelled as such, replan disabled.
+- Night Driving Mode: Auto (20:00-06:00 local), Noc, Den, stored per device. It styles only the trip view (black background, dimmed text, no transitions, no map) and never changes the app's Light / Dark / Auto setting.

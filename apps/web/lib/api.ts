@@ -6,8 +6,10 @@ export type Vehicle = components["schemas"]["VehicleOut"];
 export type LiveState = components["schemas"]["LiveStateOut"];
 export type PlanIn = components["schemas"]["PlanIn"];
 export type PlanResponse = components["schemas"]["PlanResponse"];
-export type Plan = components["schemas"]["PlanOut"];
+export type Plan = components["schemas"]["PlanOut-Output"];
 export type ObservationKind = components["schemas"]["ObservationKind"];
+export type Trip = components["schemas"]["ActiveTripOut"];
+export type TripStatus = components["schemas"]["ActiveTripStatusOut"];
 
 export class ApiError extends Error {
   constructor(

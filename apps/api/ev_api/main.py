@@ -10,6 +10,7 @@ from ev_api.http import (
     routes,
     stations,
     telemetry,
+    trips,
     users,
     vehicle_intel,
     vehicles,
@@ -46,3 +47,4 @@ app.include_router(routes.router)
 app.include_router(stations.router)
 app.include_router(pricing.router)
 app.include_router(plans.router)
+app.include_router(trips.router)

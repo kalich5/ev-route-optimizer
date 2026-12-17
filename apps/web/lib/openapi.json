@@ -2284,10 +2284,777 @@
           }
         }
       }
+    },
+    "/trips": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Start Trip",
+        "description": "Drive a plan from POST /plans; an active trip of the same vehicle is cancelled.",
+        "operationId": "start_trip_trips_post",
+        "parameters": [
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveTripIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List Trips",
+        "operationId": "list_trips_trips_get",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Active"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActiveTripOut"
+                  },
+                  "title": "Response List Trips Trips Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}/status": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Trip Status",
+        "description": "Live progress from TeslaMate; never calls the routing provider.",
+        "operationId": "trip_status_trips__trip_id__status_get",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTripStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}/replan": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Replan Trip",
+        "description": "New plan from the live position and SoC (fresh data only), same settings and profile.",
+        "operationId": "replan_trip_trips__trip_id__replan_post",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTripStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}/finish": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Finish Trip",
+        "operationId": "finish_trip_trips__trip_id__finish_post",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}/cancel": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Cancel Trip",
+        "operationId": "cancel_trip_trips__trip_id__cancel_post",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActiveTripIn": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanIn"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "option": {
+            "$ref": "#/components/schemas/RouteOptionPlans-Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "profile",
+          "option"
+        ],
+        "title": "ActiveTripIn",
+        "description": "Start driving a plan the client got from POST /plans: no new routing call."
+      },
+      "ActiveTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TripStatus"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "destination_lat": {
+            "type": "number",
+            "title": "Destination Lat"
+          },
+          "destination_lon": {
+            "type": "number",
+            "title": "Destination Lon"
+          },
+          "polyline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polyline"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "drive_min": {
+            "type": "number",
+            "title": "Drive Min"
+          },
+          "wh_per_km": {
+            "type": "number",
+            "title": "Wh Per Km"
+          },
+          "planned_arrival_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Arrival At"
+          },
+          "planned_arrival_soc_pct": {
+            "type": "number",
+            "title": "Planned Arrival Soc Pct"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopOut-Output"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "replanned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replanned At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActualOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "status",
+          "profile",
+          "destination_lat",
+          "destination_lon",
+          "polyline",
+          "distance_km",
+          "drive_min",
+          "wh_per_km",
+          "planned_arrival_at",
+          "planned_arrival_soc_pct",
+          "stops",
+          "started_at",
+          "replanned_at",
+          "finished_at",
+          "actual"
+        ],
+        "title": "ActiveTripOut"
+      },
+      "ActiveTripStatusOut": {
+        "properties": {
+          "trip": {
+            "$ref": "#/components/schemas/ActiveTripOut"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "data_age_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Age Min"
+          },
+          "soc_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soc Pct"
+          },
+          "remaining_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Km"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "next_stop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopOut-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "km_to_next_stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km To Next Stop"
+          },
+          "expected_soc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Soc Pct"
+          },
+          "expected_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected At"
+          },
+          "off_route": {
+            "type": "boolean",
+            "title": "Off Route"
+          },
+          "off_route_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Route Km"
+          },
+          "at_stop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopOut-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "near_destination": {
+            "type": "boolean",
+            "title": "Near Destination"
+          },
+          "recommendation": {
+            "type": "string",
+            "title": "Recommendation"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip",
+          "live",
+          "data_age_min",
+          "soc_pct",
+          "remaining_km",
+          "eta",
+          "next_stop",
+          "km_to_next_stop",
+          "expected_soc_pct",
+          "expected_at",
+          "off_route",
+          "off_route_km",
+          "at_stop",
+          "near_destination",
+          "recommendation"
+        ],
+        "title": "ActiveTripStatusOut",
+        "description": "Live progress. With stale or missing live data nothing is derived from position / SoC."
+      },
+      "ActualOut": {
+        "properties": {
+          "drives": {
+            "type": "integer",
+            "title": "Drives"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wh Per Km"
+          },
+          "wh_per_km_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wh Per Km Error"
+          },
+          "arrival_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival At"
+          },
+          "arrival_delay_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Delay Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drives",
+          "distance_km",
+          "wh_per_km",
+          "wh_per_km_error",
+          "arrival_at",
+          "arrival_delay_min"
+        ],
+        "title": "ActualOut",
+        "description": "Planned vs actual from TeslaMate drives imported for the trip's time window."
+      },
       "CalibrationOut": {
         "properties": {
           "applied": {
@@ -3437,7 +4204,7 @@
         ],
         "title": "PlanIn"
       },
-      "PlanOut": {
+      "PlanOut-Input": {
         "properties": {
           "profile": {
             "type": "string",
@@ -3460,7 +4227,154 @@
           },
           "stops": {
             "items": {
-              "$ref": "#/components/schemas/StopOut"
+              "$ref": "#/components/schemas/StopOut-Input"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "drive_min": {
+            "type": "number",
+            "title": "Drive Min"
+          },
+          "traffic_delay_min": {
+            "type": "number",
+            "title": "Traffic Delay Min"
+          },
+          "charge_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Min"
+          },
+          "detour_min": {
+            "type": "number",
+            "title": "Detour Min"
+          },
+          "wait_min": {
+            "type": "number",
+            "title": "Wait Min"
+          },
+          "total_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Min"
+          },
+          "arrival_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival At"
+          },
+          "arrival_soc_pct": {
+            "type": "number",
+            "title": "Arrival Soc Pct"
+          },
+          "min_soc_pct": {
+            "type": "number",
+            "title": "Min Soc Pct"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "cost_complete": {
+            "type": "boolean",
+            "title": "Cost Complete"
+          },
+          "risk_min": {
+            "type": "number",
+            "title": "Risk Min"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "feasible",
+          "reason",
+          "stops",
+          "drive_min",
+          "traffic_delay_min",
+          "charge_min",
+          "detour_min",
+          "wait_min",
+          "total_min",
+          "arrival_at",
+          "arrival_soc_pct",
+          "min_soc_pct",
+          "cost",
+          "cost_complete",
+          "risk_min",
+          "score",
+          "reasons"
+        ],
+        "title": "PlanOut"
+      },
+      "PlanOut-Output": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopOut-Output"
             },
             "type": "array",
             "title": "Stops"
@@ -3608,7 +4522,7 @@
           },
           "options": {
             "items": {
-              "$ref": "#/components/schemas/RouteOptionPlans"
+              "$ref": "#/components/schemas/RouteOptionPlans-Output"
             },
             "type": "array",
             "title": "Options"
@@ -3643,6 +4557,17 @@
           "notes"
         ],
         "title": "PlanResponse"
+      },
+      "Profile": {
+        "type": "string",
+        "enum": [
+          "fastest",
+          "cheapest",
+          "balanced",
+          "low_risk",
+          "custom"
+        ],
+        "title": "Profile"
       },
       "Quality": {
         "type": "string",
@@ -3872,7 +4797,7 @@
         ],
         "title": "RouteOptionOut"
       },
-      "RouteOptionPlans": {
+      "RouteOptionPlans-Input": {
         "properties": {
           "scenario_index": {
             "type": "integer",
@@ -3923,7 +4848,79 @@
           },
           "plans": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/PlanOut"
+              "$ref": "#/components/schemas/PlanOut-Input"
+            },
+            "type": "object",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_index",
+          "route_index",
+          "departure_at",
+          "labels",
+          "distance_km",
+          "polyline",
+          "wh_per_km",
+          "consumption_basis",
+          "consumption_confidence",
+          "plans"
+        ],
+        "title": "RouteOptionPlans"
+      },
+      "RouteOptionPlans-Output": {
+        "properties": {
+          "scenario_index": {
+            "type": "integer",
+            "title": "Scenario Index"
+          },
+          "route_index": {
+            "type": "integer",
+            "title": "Route Index"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "polyline": {
+            "type": "string",
+            "title": "Polyline"
+          },
+          "wh_per_km": {
+            "type": "number",
+            "title": "Wh Per Km"
+          },
+          "consumption_basis": {
+            "type": "string",
+            "title": "Consumption Basis"
+          },
+          "consumption_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Confidence"
+          },
+          "plans": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PlanOut-Output"
             },
             "type": "object",
             "title": "Plans"
@@ -4299,7 +5296,160 @@
         ],
         "title": "StationStatus"
       },
-      "StopOut": {
+      "StopOut-Input": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "along_km": {
+            "type": "number",
+            "title": "Along Km"
+          },
+          "detour_km": {
+            "type": "number",
+            "title": "Detour Km"
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Eta"
+          },
+          "arrive_soc_pct": {
+            "type": "number",
+            "title": "Arrive Soc Pct"
+          },
+          "depart_soc_pct": {
+            "type": "number",
+            "title": "Depart Soc Pct"
+          },
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "charge_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Min"
+          },
+          "max_power_kw": {
+            "type": "number",
+            "title": "Max Power Kw"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "card_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Label"
+          },
+          "roaming": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roaming"
+          },
+          "success_probability": {
+            "type": "number",
+            "title": "Success Probability"
+          },
+          "free_probability": {
+            "type": "number",
+            "title": "Free Probability"
+          },
+          "reliability_confidence": {
+            "type": "number",
+            "title": "Reliability Confidence"
+          },
+          "price_incorrect_reports": {
+            "type": "integer",
+            "title": "Price Incorrect Reports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "name",
+          "operator",
+          "lat",
+          "lon",
+          "along_km",
+          "detour_km",
+          "eta",
+          "arrive_soc_pct",
+          "depart_soc_pct",
+          "energy_kwh",
+          "charge_min",
+          "max_power_kw",
+          "status",
+          "cost",
+          "card_label",
+          "roaming",
+          "success_probability",
+          "free_probability",
+          "reliability_confidence",
+          "price_incorrect_reports"
+        ],
+        "title": "StopOut"
+      },
+      "StopOut-Output": {
         "properties": {
           "station_id": {
             "type": "string",
@@ -4836,6 +5986,15 @@
           "source_entity_id"
         ],
         "title": "TripOut"
+      },
+      "TripStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "FINISHED",
+          "CANCELLED"
+        ],
+        "title": "TripStatus"
       },
       "UserCreate": {
         "properties": {

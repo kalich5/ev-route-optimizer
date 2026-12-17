@@ -459,10 +459,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Trips */
+        get: operations["list_trips_trips_get"];
+        put?: never;
+        /**
+         * Start Trip
+         * @description Drive a plan from POST /plans; an active trip of the same vehicle is cancelled.
+         */
+        post: operations["start_trip_trips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{trip_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trip Status
+         * @description Live progress from TeslaMate; never calls the routing provider.
+         */
+        get: operations["trip_status_trips__trip_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{trip_id}/replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replan Trip
+         * @description New plan from the live position and SoC (fresh data only), same settings and profile.
+         */
+        post: operations["replan_trip_trips__trip_id__replan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{trip_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish Trip */
+        post: operations["finish_trip_trips__trip_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{trip_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Trip */
+        post: operations["cancel_trip_trips__trip_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActiveTripIn
+         * @description Start driving a plan the client got from POST /plans: no new routing call.
+         */
+        ActiveTripIn: {
+            plan: components["schemas"]["PlanIn"];
+            profile: components["schemas"]["Profile"];
+            option: components["schemas"]["RouteOptionPlans-Input"];
+        };
+        /** ActiveTripOut */
+        ActiveTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            status: components["schemas"]["TripStatus"];
+            /** Profile */
+            profile: string;
+            /** Destination Lat */
+            destination_lat: number;
+            /** Destination Lon */
+            destination_lon: number;
+            /** Polyline */
+            polyline: string | null;
+            /** Distance Km */
+            distance_km: number;
+            /** Drive Min */
+            drive_min: number;
+            /** Wh Per Km */
+            wh_per_km: number;
+            /** Planned Arrival At */
+            planned_arrival_at: string | null;
+            /** Planned Arrival Soc Pct */
+            planned_arrival_soc_pct: number;
+            /** Stops */
+            stops: components["schemas"]["StopOut-Output"][];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Replanned At */
+            replanned_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            actual: components["schemas"]["ActualOut"] | null;
+        };
+        /**
+         * ActiveTripStatusOut
+         * @description Live progress. With stale or missing live data nothing is derived from position / SoC.
+         */
+        ActiveTripStatusOut: {
+            trip: components["schemas"]["ActiveTripOut"];
+            /** Live */
+            live: boolean;
+            /** Data Age Min */
+            data_age_min: number | null;
+            /** Soc Pct */
+            soc_pct: number | null;
+            /** Remaining Km */
+            remaining_km: number | null;
+            /** Eta */
+            eta: string | null;
+            next_stop: components["schemas"]["StopOut-Output"] | null;
+            /** Km To Next Stop */
+            km_to_next_stop: number | null;
+            /** Expected Soc Pct */
+            expected_soc_pct: number | null;
+            /** Expected At */
+            expected_at: string | null;
+            /** Off Route */
+            off_route: boolean;
+            /** Off Route Km */
+            off_route_km: number | null;
+            at_stop: components["schemas"]["StopOut-Output"] | null;
+            /** Near Destination */
+            near_destination: boolean;
+            /** Recommendation */
+            recommendation: string;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /**
+         * ActualOut
+         * @description Planned vs actual from TeslaMate drives imported for the trip's time window.
+         */
+        ActualOut: {
+            /** Drives */
+            drives: number;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Wh Per Km */
+            wh_per_km: number | null;
+            /** Wh Per Km Error */
+            wh_per_km_error: number | null;
+            /** Arrival At */
+            arrival_at: string | null;
+            /** Arrival Delay Min */
+            arrival_delay_min: number | null;
+        };
         /** CalibrationOut */
         CalibrationOut: {
             /** Applied */
@@ -827,7 +1028,7 @@ export interface components {
             custom?: components["schemas"]["CustomWeights"] | null;
         };
         /** PlanOut */
-        PlanOut: {
+        "PlanOut-Input": {
             /** Profile */
             profile: string;
             /** Feasible */
@@ -835,7 +1036,46 @@ export interface components {
             /** Reason */
             reason: string | null;
             /** Stops */
-            stops: components["schemas"]["StopOut"][];
+            stops: components["schemas"]["StopOut-Input"][];
+            /** Drive Min */
+            drive_min: number;
+            /** Traffic Delay Min */
+            traffic_delay_min: number;
+            /** Charge Min */
+            charge_min: number | null;
+            /** Detour Min */
+            detour_min: number;
+            /** Wait Min */
+            wait_min: number;
+            /** Total Min */
+            total_min: number | null;
+            /** Arrival At */
+            arrival_at: string | null;
+            /** Arrival Soc Pct */
+            arrival_soc_pct: number;
+            /** Min Soc Pct */
+            min_soc_pct: number;
+            /** Cost */
+            cost: number | string;
+            /** Cost Complete */
+            cost_complete: boolean;
+            /** Risk Min */
+            risk_min: number;
+            /** Score */
+            score: number | null;
+            /** Reasons */
+            reasons: string[];
+        };
+        /** PlanOut */
+        "PlanOut-Output": {
+            /** Profile */
+            profile: string;
+            /** Feasible */
+            feasible: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Stops */
+            stops: components["schemas"]["StopOut-Output"][];
             /** Drive Min */
             drive_min: number;
             /** Traffic Delay Min */
@@ -878,7 +1118,7 @@ export interface components {
             /** Value Of Time Per Hour */
             value_of_time_per_hour: number;
             /** Options */
-            options: components["schemas"]["RouteOptionPlans"][];
+            options: components["schemas"]["RouteOptionPlans-Output"][];
             /** Rankings */
             rankings: {
                 [key: string]: components["schemas"]["RankEntry"][];
@@ -886,6 +1126,11 @@ export interface components {
             /** Notes */
             notes: string[];
         };
+        /**
+         * Profile
+         * @enum {string}
+         */
+        Profile: "fastest" | "cheapest" | "balanced" | "low_risk" | "custom";
         /**
          * Quality
          * @enum {string}
@@ -965,7 +1210,7 @@ export interface components {
             warnings: string[];
         };
         /** RouteOptionPlans */
-        RouteOptionPlans: {
+        "RouteOptionPlans-Input": {
             /** Scenario Index */
             scenario_index: number;
             /** Route Index */
@@ -989,7 +1234,35 @@ export interface components {
             consumption_confidence: number | null;
             /** Plans */
             plans: {
-                [key: string]: components["schemas"]["PlanOut"];
+                [key: string]: components["schemas"]["PlanOut-Input"];
+            };
+        };
+        /** RouteOptionPlans */
+        "RouteOptionPlans-Output": {
+            /** Scenario Index */
+            scenario_index: number;
+            /** Route Index */
+            route_index: number;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /** Labels */
+            labels: string[];
+            /** Distance Km */
+            distance_km: number;
+            /** Polyline */
+            polyline: string;
+            /** Wh Per Km */
+            wh_per_km: number;
+            /** Consumption Basis */
+            consumption_basis: string;
+            /** Consumption Confidence */
+            consumption_confidence: number | null;
+            /** Plans */
+            plans: {
+                [key: string]: components["schemas"]["PlanOut-Output"];
             };
         };
         /** ScenarioOut */
@@ -1098,7 +1371,58 @@ export interface components {
          */
         StationStatus: "AVAILABLE" | "OCCUPIED" | "CHARGING" | "OFFLINE" | "UNKNOWN" | "OUT_OF_ORDER";
         /** StopOut */
-        StopOut: {
+        "StopOut-Input": {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /** Name */
+            name: string;
+            /** Operator */
+            operator: string | null;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Along Km */
+            along_km: number;
+            /** Detour Km */
+            detour_km: number;
+            /**
+             * Eta
+             * Format: date-time
+             */
+            eta: string;
+            /** Arrive Soc Pct */
+            arrive_soc_pct: number;
+            /** Depart Soc Pct */
+            depart_soc_pct: number;
+            /** Energy Kwh */
+            energy_kwh: number;
+            /** Charge Min */
+            charge_min: number | null;
+            /** Max Power Kw */
+            max_power_kw: number;
+            /** Status */
+            status: string;
+            /** Cost */
+            cost: number | string | null;
+            /** Card Label */
+            card_label: string | null;
+            /** Roaming */
+            roaming: boolean | null;
+            /** Success Probability */
+            success_probability: number;
+            /** Free Probability */
+            free_probability: number;
+            /** Reliability Confidence */
+            reliability_confidence: number;
+            /** Price Incorrect Reports */
+            price_incorrect_reports: number;
+        };
+        /** StopOut */
+        "StopOut-Output": {
             /**
              * Station Id
              * Format: uuid
@@ -1284,6 +1608,11 @@ export interface components {
             /** Source Entity Id */
             source_entity_id: string;
         };
+        /**
+         * TripStatus
+         * @enum {string}
+         */
+        TripStatus: "ACTIVE" | "FINISHED" | "CANCELLED";
         /** UserCreate */
         UserCreate: {
             /** Email */
@@ -2612,6 +2941,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trips_trips_get: {
+        parameters: {
+            query?: {
+                active?: boolean | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_trip_trips_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveTripIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trip_status_trips__trip_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replan_trip_trips__trip_id__replan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_trip_trips__trip_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_trip_trips__trip_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"];
                 };
             };
             /** @description Validation Error */
