@@ -2288,6 +2288,53 @@
   },
   "components": {
     "schemas": {
+      "CalibrationOut": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "correction_wh_per_km": {
+            "type": "number",
+            "title": "Correction Wh Per Km"
+          },
+          "from_trips": {
+            "type": "integer",
+            "title": "From Trips"
+          },
+          "mae_uncorrected_wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Uncorrected Wh Per Km"
+          },
+          "mae_corrected_wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Corrected Wh Per Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "correction_wh_per_km",
+          "from_trips",
+          "mae_uncorrected_wh_per_km",
+          "mae_corrected_wh_per_km"
+        ],
+        "title": "CalibrationOut"
+      },
       "CardIn": {
         "properties": {
           "label": {
@@ -2669,6 +2716,16 @@
           },
           "errors": {
             "$ref": "#/components/schemas/ErrorStatsOut"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2681,7 +2738,8 @@
           "distance_km",
           "confidence",
           "trips_used",
-          "errors"
+          "errors",
+          "calibration"
         ],
         "title": "ConsumptionOut"
       },
@@ -3710,6 +3768,10 @@
             "type": "integer",
             "title": "Price Incorrect"
           },
+          "inferred_successes": {
+            "type": "integer",
+            "title": "Inferred Successes"
+          },
           "last_report_at": {
             "anyOf": [
               {
@@ -3745,11 +3807,12 @@
           "failed",
           "free",
           "price_incorrect",
+          "inferred_successes",
           "last_report_at",
           "last_incident_at"
         ],
         "title": "ReliabilityOut",
-        "description": "From family reports; with none it is the prior (see confidence). Free is never a promise."
+        "description": "From family reports and family DC sessions (TeslaMate); with none it is the prior.\n\nFree is never a promise. inferred_successes is an anonymous count: no car, user or time."
       },
       "Role": {
         "type": "string",

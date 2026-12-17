@@ -240,6 +240,13 @@ def plan(
                     )
                 wh, basis, confidence = model.wh_per_km, model.basis or "", model.confidence
                 error = model.errors.recent_mae_wh_per_km or model.errors.mae_wh_per_km or 0.0
+                cal = model.calibration
+                if cal is not None and cal.applied:
+                    notes.add(
+                        f"Spotřeba kalibrovaná podle jízd: {cal.correction_wh_per_km:+.1f} Wh/km"
+                        f" (z {cal.from_trips} jízd; průměrná chyba"
+                        f" {cal.mae_uncorrected_wh_per_km} → {cal.mae_corrected_wh_per_km} Wh/km)"
+                    )
             if route.polyline not in corridors:
                 points = decode_polyline(route.polyline)
                 line = RouteLine(points) if len(points) >= 2 else None

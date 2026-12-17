@@ -77,6 +77,28 @@ def curve_points(db: Session, vehicle_id: uuid.UUID) -> list[tuple[uuid.UUID, in
     return [(session_id, soc, power) for session_id, soc, power in rows]
 
 
+def dc_charge_sites(
+    db: Session, south: float, west: float, north: float, east: float, min_energy_kwh: float
+) -> list[tuple[float, float, datetime]]:
+    """(lat, lon, ended_at) of VALID DC sessions (with a curve) of any family car in the box.
+
+    Feeds only anonymous station outcome counts: no vehicle, user or session is returned.
+    """
+    has_curve = select(ChargeCurvePoint.session_id).where(
+        ChargeCurvePoint.session_id == ChargingSession.id
+    )
+    rows = db.execute(
+        select(ChargingSession.latitude, ChargingSession.longitude, ChargingSession.ended_at).where(
+            ChargingSession.quality == Quality.VALID,
+            ChargingSession.energy_added_kwh >= min_energy_kwh,
+            ChargingSession.latitude.between(south, north),
+            ChargingSession.longitude.between(west, east),
+            has_curve.exists(),
+        )
+    )
+    return [(float(lat or 0), float(lon or 0), ended) for lat, lon, ended in rows]
+
+
 def linked_vehicle_ids(db: Session) -> list[uuid.UUID]:
     return list(db.scalars(select(TeslaMateCarLink.vehicle_id)))
 

@@ -234,7 +234,8 @@ def test_import_refit_and_api(
     body = anna.get(f"{url}/consumption", params={"temp_c": 3, "speed_kmh": 67}).json()
     assert body["wh_per_km"] == pytest.approx(50 * 0.153 / 45 * 1000, abs=0.1)
     assert body["basis"] == "temperature_speed"
-    assert body["model_version"] == "binned-v1"
+    assert body["model_version"] == "binned-v2"
+    assert body["calibration"]["applied"] is False  # 1 evaluated trip: too little history
     assert body["trips"] == 4 and 0 < body["confidence"] <= 1
     assert body["errors"]["evaluated_trips"] == 1
 

@@ -463,6 +463,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CalibrationOut */
+        CalibrationOut: {
+            /** Applied */
+            applied: boolean;
+            /** Correction Wh Per Km */
+            correction_wh_per_km: number;
+            /** From Trips */
+            from_trips: number;
+            /** Mae Uncorrected Wh Per Km */
+            mae_uncorrected_wh_per_km: number | null;
+            /** Mae Corrected Wh Per Km */
+            mae_corrected_wh_per_km: number | null;
+        };
         /** CardIn */
         CardIn: {
             /** Label */
@@ -589,6 +602,7 @@ export interface components {
             /** Trips Used */
             trips_used: number;
             errors: components["schemas"]["ErrorStatsOut"];
+            calibration: components["schemas"]["CalibrationOut"] | null;
         };
         /** CostEstimateOut */
         CostEstimateOut: {
@@ -900,7 +914,9 @@ export interface components {
         };
         /**
          * ReliabilityOut
-         * @description From family reports; with none it is the prior (see confidence). Free is never a promise.
+         * @description From family reports and family DC sessions (TeslaMate); with none it is the prior.
+         *
+         *     Free is never a promise. inferred_successes is an anonymous count: no car, user or time.
          */
         ReliabilityOut: {
             /** Success Probability */
@@ -919,6 +935,8 @@ export interface components {
             free: number;
             /** Price Incorrect */
             price_incorrect: number;
+            /** Inferred Successes */
+            inferred_successes: number;
             /** Last Report At */
             last_report_at: string | null;
             /** Last Incident At */

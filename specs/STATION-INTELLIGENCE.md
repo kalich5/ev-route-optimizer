@@ -41,4 +41,11 @@ Not yet (Phase 07): prices and tariffs (Phase 08); corridor search along a route
 - UI (`/routes`): reliability line and report buttons per stop; a report can be taken back right after sending.
 - UNKNOWN events are not counted: with Open Charge Map every station sits in one permanent UNKNOWN event.
 
-Not yet: outcomes inferred from TeslaMate charging sessions (one-sided: only successes; Phase 11), live availability provider, report rate limiting / dedup (trusted family).
+## Implementation (Phase 11)
+
+- Outcomes inferred from TeslaMate: VALID sessions of any family car with a DC charging curve and at least 2 kWh added, matched to the nearest station within 150 m (`MATCH_RADIUS_M`, `MIN_SESSION_KWH` in `stations/service.py`), read through `telemetry.service.dc_charge_sites`.
+- One-sided: a failed attempt leaves no session, so they only add successes (same 180-day weighting). With the optimizer's excess-failure rule they can bring a reported station back toward neutral, never ahead of unknown stations.
+- Privacy: shared only as the anonymous count `inferred_successes`; no car, user or time; they change neither report counts, last report time nor the free-charging estimate.
+- The nearest station is chosen among every station around (not only the ones being returned), so a single station view, a search and the planning corridor agree. shortcut: brute force, no spatial index. A site missing from OCM credits the nearest other station within the radius.
+
+Not yet: failures and free charging from TeslaMate, live availability provider, report rate limiting / dedup (trusted family).

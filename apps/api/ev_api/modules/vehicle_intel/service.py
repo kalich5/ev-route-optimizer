@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import asdict
 
 from sqlalchemy import delete, or_
 from sqlalchemy.orm import Session
@@ -7,14 +8,17 @@ from ev_api.db import utcnow
 from ev_api.modules.telemetry import service as telemetry
 from ev_api.modules.vehicle_intel.consumption import (
     MODEL_VERSION,
+    Calibration,
     ConsumptionModel,
     Sample,
+    calibrate,
     error_stats,
     fit,
 )
 from ev_api.modules.vehicle_intel.curve import fit_curve
 from ev_api.modules.vehicle_intel.models import TripEvaluation, VehicleModel
 from ev_api.modules.vehicle_intel.schemas import (
+    CalibrationOut,
     ChargingCurveOut,
     ConsumptionOut,
     CurveBandOut,
@@ -27,7 +31,8 @@ from ev_api.modules.vehicle_intel.schemas import (
 def refit(db: Session, vehicle_id: uuid.UUID) -> VehicleModel:
     """Refits from all imported history and rewrites the out-of-sample evaluations."""
     samples = [Sample(**vars(s)) for s in telemetry.trip_samples(db, vehicle_id)]
-    model, evaluations = fit(samples)
+    model, raw_evaluations = fit(samples)
+    evaluations, calibration = calibrate(raw_evaluations)
     stats = error_stats(evaluations)
     points = telemetry.curve_points(db, vehicle_id)
     bands = fit_curve(points)
@@ -36,7 +41,8 @@ def refit(db: Session, vehicle_id: uuid.UUID) -> VehicleModel:
     snapshot.model_version = MODEL_VERSION
     snapshot.fitted_at = utcnow()
     snapshot.trips_used = model.overall.trips
-    snapshot.consumption_params = model.to_params()
+    # In the JSON params: older snapshots simply have no calibration (= not applied).
+    snapshot.consumption_params = {**model.to_params(), "calibration": asdict(calibration)}
     snapshot.evaluated_trips = stats.evaluated_trips
     snapshot.bias_wh_per_km = stats.bias_wh_per_km
     snapshot.mae_wh_per_km = stats.mae_wh_per_km
@@ -78,10 +84,13 @@ def consumption(
         return None
     model = ConsumptionModel.from_params(snapshot.consumption_params)
     prediction = model.predict(temp_c, speed_kmh)
+    raw_cal = snapshot.consumption_params.get("calibration")
+    cal = Calibration(**raw_cal) if raw_cal else None
+    correction = cal.correction_wh_per_km if cal and cal.applied else 0.0
     return ConsumptionOut(
         model_version=snapshot.model_version,
         fitted_at=snapshot.fitted_at,
-        wh_per_km=round(prediction.wh_per_km, 1) if prediction else None,
+        wh_per_km=round(prediction.wh_per_km + correction, 1) if prediction else None,
         basis=prediction.basis if prediction else None,
         trips=prediction.trips if prediction else 0,
         distance_km=prediction.distance_km if prediction else 0.0,
@@ -93,6 +102,7 @@ def consumption(
             mae_wh_per_km=snapshot.mae_wh_per_km,
             recent_mae_wh_per_km=snapshot.recent_mae_wh_per_km,
         ),
+        calibration=CalibrationOut(**asdict(cal)) if cal else None,
     )
 
 

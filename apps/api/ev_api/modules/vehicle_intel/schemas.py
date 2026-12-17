@@ -17,6 +17,16 @@ class ErrorStatsOut(BaseModel):
     recent_mae_wh_per_km: float | None
 
 
+class CalibrationOut(BaseModel):
+    # applied only when the correction lowered the out-of-sample error on own history;
+    # wh_per_km already includes it then
+    applied: bool
+    correction_wh_per_km: float
+    from_trips: int
+    mae_uncorrected_wh_per_km: float | None
+    mae_corrected_wh_per_km: float | None
+
+
 class ConsumptionOut(ModelInfo):
     # null when the vehicle has too little own data for these conditions
     wh_per_km: float | None
@@ -25,7 +35,8 @@ class ConsumptionOut(ModelInfo):
     distance_km: float
     confidence: float
     trips_used: int
-    errors: ErrorStatsOut
+    errors: ErrorStatsOut  # of the model as used (corrected when calibration is applied)
+    calibration: CalibrationOut | None  # null for snapshots fitted before binned-v2
 
 
 class CurveBandOut(BaseModel):

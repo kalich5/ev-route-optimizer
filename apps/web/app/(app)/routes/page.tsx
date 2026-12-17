@@ -364,8 +364,8 @@ export default function RoutesPage() {
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
                               {s.reliability_confidence > 0
-                                ? `Spolehlivost podle hlášení asi ${pct(s.success_probability)}`
-                                : "Spolehlivost: zatím bez hlášení rodiny"}
+                                ? `Spolehlivost podle hlášení a nabíjení rodiny asi ${pct(s.success_probability)}`
+                                : "Spolehlivost: zatím bez hlášení a nabíjení rodiny"}
                               {s.free_probability > 0.1 ? ` · možná zdarma (asi ${pct(s.free_probability)}, bez záruky)` : ""}
                             </Typography>
                             <StationReport stationId={s.station_id} status={s.status} />

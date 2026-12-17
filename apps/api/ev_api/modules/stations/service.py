@@ -1,7 +1,9 @@
 import logging
+import math
 import time
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, cast
@@ -28,6 +30,7 @@ from ev_api.modules.stations.schemas import (
     StationListOut,
     StationOut,
 )
+from ev_api.modules.telemetry import service as telemetry
 from ev_api.modules.users.service import display_names
 
 log = logging.getLogger(__name__)
@@ -175,11 +178,58 @@ def _by_source(db: Session, record: StatusRecord) -> Station | None:
     )
 
 
+MATCH_RADIUS_M = 150.0  # a TeslaMate session this close to a station counts as charged there
+MIN_SESSION_KWH = 2.0  # shorter sessions may be aborted attempts, not successes
+
+
+def _sessions_by_station(
+    db: Session, stations: Sequence[Station]
+) -> dict[uuid.UUID, list[datetime]]:
+    """Family DC sessions from TeslaMate, each matched to its nearest station within the radius."""
+    if not stations:
+        return {}
+    pad = 0.01  # ~1 km, more than the radius
+    box = (
+        min(s.lat for s in stations) - pad,
+        min(s.lon for s in stations) - pad,
+        max(s.lat for s in stations) + pad,
+        max(s.lon for s in stations) + pad,
+    )
+    sites = telemetry.dc_charge_sites(db, *box, MIN_SESSION_KWH)
+    if not sites:
+        return {}
+    # Nearest among every station around, not just the requested ones: otherwise a session at
+    # a Supercharger would credit the Ionity next door whenever only the Ionity is asked for.
+    nearby = db.execute(
+        select(Station.id, Station.lat, Station.lon).where(
+            Station.removed_at.is_(None),
+            Station.lat.between(box[0], box[2]),
+            Station.lon.between(box[1], box[3]),
+        )
+    ).all()
+    wanted = {s.id for s in stations}
+    matched: dict[uuid.UUID, list[datetime]] = defaultdict(list)
+    # shortcut: brute force (no spatial index), fine at family scale; use PostGIS if it gets slow.
+    for lat, lon, at in sites:
+        best, best_m = None, MATCH_RADIUS_M
+        for sid, st_lat, st_lon in nearby:
+            # equirectangular distance: exact enough within a few hundred metres
+            dx = math.radians(lon - st_lon) * math.cos(math.radians(lat)) * 6_371_000
+            dy = math.radians(lat - st_lat) * 6_371_000
+            d = math.hypot(dx, dy)
+            if d <= best_m:
+                best, best_m = sid, d
+        if best in wanted:
+            matched[best].append(at)
+    return matched
+
+
 def reliability_for(
-    db: Session, station_ids: list[uuid.UUID], now: datetime | None = None
+    db: Session, stations: Sequence[Station], now: datetime | None = None
 ) -> dict[uuid.UUID, Reliability]:
-    """One query for any number of stations; stations without reports get the prior."""
+    """Batched for any number of stations; stations without reports get the prior."""
     now = now or utcnow()
+    station_ids = [s.id for s in stations]
     reports: dict[uuid.UUID, list[tuple[ObservationKind, datetime]]] = defaultdict(list)
     for chunk in range(0, len(station_ids), 500):  # stay under SQL parameter limits
         rows = db.execute(
@@ -191,7 +241,8 @@ def reliability_for(
         )
         for station_id, kind, at in rows:
             reports[station_id].append((kind, at))
-    return {sid: reliability(reports[sid], now) for sid in station_ids}
+    sessions = _sessions_by_station(db, stations)
+    return {sid: reliability(reports[sid], now, sessions.get(sid)) for sid in station_ids}
 
 
 def _out(station: Station, now: datetime, rel: Reliability) -> StationOut:
@@ -244,7 +295,7 @@ def search(
         query.order_by(Station.max_power_kw.desc().nulls_last(), Station.id).limit(limit + 1)
     ).all()
     now = now or utcnow()
-    rel = reliability_for(db, [s.id for s in rows[:limit]], now)
+    rel = reliability_for(db, rows[:limit], now)
     return StationListOut(
         stations=[_out(s, now, rel[s.id]) for s in rows[:limit]], truncated=len(rows) > limit
     )
@@ -255,7 +306,7 @@ def get(db: Session, station_id: uuid.UUID, now: datetime | None = None) -> Stat
     if station is None:
         return None
     now = now or utcnow()
-    return _out(station, now, reliability_for(db, [station.id], now)[station.id])
+    return _out(station, now, reliability_for(db, [station], now)[station.id])
 
 
 # --- family reports ----------------------------------------------------------------------------

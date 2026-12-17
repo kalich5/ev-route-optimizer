@@ -14,7 +14,10 @@ class ConnectorOut(BaseModel):
 
 
 class ReliabilityOut(BaseModel):
-    """From family reports; with none it is the prior (see confidence). Free is never a promise."""
+    """From family reports and family DC sessions (TeslaMate); with none it is the prior.
+
+    Free is never a promise. inferred_successes is an anonymous count: no car, user or time.
+    """
 
     success_probability: float
     free_probability: float
@@ -24,6 +27,7 @@ class ReliabilityOut(BaseModel):
     failed: int
     free: int
     price_incorrect: int
+    inferred_successes: int
     last_report_at: datetime | None
     last_incident_at: datetime | None
 

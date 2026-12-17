@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`10-STATION-INTELLIGENCE` (implemented, awaiting review)
+`11-HISTORICAL-INTELLIGENCE` (implemented, awaiting review)
 
 ## Overall state
 
@@ -25,12 +25,18 @@ Phase 00:
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
 
+Phase 11 (implemented, awaiting review):
+- consumption calibration (model `binned-v2`): every trip is corrected only from the errors of earlier trips (recency-weighted, shrunk toward 0), so the gain is measured out of sample; the correction is used only when it lowered the average error on the vehicle's own history (>= 10 evaluated trips). `/vehicles/{id}/consumption` shows correction, trips and error with / without it; plans note the correction
+- station outcomes from TeslaMate: VALID DC sessions (with a charging curve, >= 2 kWh) of any family car within 150 m of a station count as anonymous successes in its reliability (count only: no car, user or time); they raise the success estimate (no further than neutral in the optimizer) and never touch free charging or report counts
+- existing snapshots switch to `binned-v2` at the next refit (after an import that brings rows)
+- not yet: planned vs actual of saved plans / trips (needs the trips store, Phase 12), failures from TeslaMate (a failed attempt leaves no session), free charging from TeslaMate costs, weather / elevation in the model
+
 Phase 10 (implemented, awaiting review):
 - family reports per station (works, doesn't work, UNKNOWN but works, free, wrong price, offline) with an optional note; shared with the whole family; author or admin can delete; reports never change the source status
 - reliability from reports: success and free-charging probability (Beta-smoothed, no reports = prior 90 % / 10 %, newer reports weigh more, half-life 180 days), confidence, counts, last report and last incident; on `GET /stations` and `/stations/{id}`
 - planning: reported failures add risk (stations nobody reported score exactly as before), plan reasons warn about problem stations and show "maybe free" as a probability only; cost always assumes paying
 - `/routes`: reliability line and one-tap report buttons per stop; checked in the browser against the local fake API
-- not yet: success / failure inferred from TeslaMate charging sessions (Phase 11), live availability, rate limiting of reports, stations page
+- not yet: live availability, rate limiting of reports, stations page
 
 Route planning UI (between 09 and 10, implemented, awaiting review):
 - map decision: MapLibre GL JS with OpenStreetMap raster tiles (free, no key); OSMF tile policy followed: exact tile URL, visible attribution, only tiles in view, no prefetch or offline caching (`specs/FRONTEND-DESIGN.md`)
@@ -107,7 +113,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–10; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then Phase 11.
+Review Phases 01–11; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then Phase 12.
 
 ## Rules
 

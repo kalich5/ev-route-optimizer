@@ -4,21 +4,28 @@ Model "binned-v1": distance-weighted consumption (sum energy / sum distance) per
 temperature band (5 °C) x average speed band (20 km/h). A prediction uses the most specific
 level with enough data: temperature+speed, then temperature, then the vehicle overall.
 There is no built-in universal value: without enough own data there is no prediction.
+
+Model "binned-v2" adds a calibration on top: the recency-weighted, shrunk mean of earlier
+out-of-sample errors (drift such as battery ageing, tyres or season inside a band). It is only
+used when it lowered the error on the vehicle's own history, see calibrate().
 """
 
 import math
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Literal
 
-MODEL_VERSION = "binned-v1"
+MODEL_VERSION = "binned-v2"
 TEMP_STEP_C = 5
 SPEED_STEP_KMH = 20
 MIN_TRIP_M = 1000  # shorter trips are dominated by rounding and idle consumption
 MIN_LEVEL_TRIPS = 3
 MIN_LEVEL_KM = 20.0
 RECENT = 20
+CAL_HALF_LIFE_TRIPS = 20  # an error 20 trips ago counts half
+CAL_SHRINK = 5.0  # pseudo-trips of "no correction": few errors barely move the prediction
+CAL_MIN_TRIPS = 10  # evaluated trips needed before the correction may be switched on
 
 Basis = Literal["temperature_speed", "temperature", "overall"]
 # How much a level is trusted relative to an exact temperature+speed match.
@@ -201,3 +208,56 @@ def error_stats(evaluations: list[Evaluation]) -> ErrorStats:
         mae_wh_per_km=round(sum(map(abs, errors)) / len(errors), 1),
         recent_mae_wh_per_km=round(sum(map(abs, recent)) / len(recent), 1),
     )
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """Correction added to the binned prediction, and why it is (not) used."""
+
+    applied: bool  # only when it beat the uncorrected model on the same history
+    correction_wh_per_km: float  # for the next trip, from all evaluated trips
+    from_trips: int
+    mae_uncorrected_wh_per_km: float | None
+    mae_corrected_wh_per_km: float | None
+
+
+def _correction(errors: list[float]) -> float:
+    """Recency-weighted mean of errors, shrunk toward 0 by CAL_SHRINK pseudo-trips."""
+    weighted = total = 0.0
+    for age, error in enumerate(reversed(errors)):
+        w = 0.5 ** (age / CAL_HALF_LIFE_TRIPS)
+        weighted += w * error
+        total += w
+    return weighted / (total + CAL_SHRINK)
+
+
+def _mae(errors: list[float]) -> float | None:
+    return round(sum(map(abs, errors)) / len(errors), 1) if errors else None
+
+
+def calibrate(evaluations: list[Evaluation]) -> tuple[list[Evaluation], Calibration]:
+    """Out-of-sample like fit(): trip i is corrected only from the errors of trips before it.
+
+    Returns the evaluations the vehicle's model is judged by (corrected when applied).
+    """
+    raw = [e.error_wh_per_km for e in evaluations]
+    corrected = [
+        replace(e, predicted_wh_per_km=e.predicted_wh_per_km + _correction(raw[:i]))
+        for i, e in enumerate(evaluations)
+    ]
+    mae_raw = _mae(raw)
+    mae_cor = _mae([e.error_wh_per_km for e in corrected])
+    applied = (
+        len(evaluations) >= CAL_MIN_TRIPS
+        and mae_raw is not None
+        and mae_cor is not None
+        and mae_cor < mae_raw
+    )
+    calibration = Calibration(
+        applied=applied,
+        correction_wh_per_km=round(_correction(raw), 1),
+        from_trips=len(raw),
+        mae_uncorrected_wh_per_km=mae_raw,
+        mae_corrected_wh_per_km=mae_cor,
+    )
+    return (corrected if applied else evaluations), calibration

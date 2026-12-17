@@ -46,4 +46,14 @@ API (owner only, 404 otherwise; 404 when no model yet):
 - `GET /vehicles/{id}/consumption?temp_c=&speed_kmh=` -> Wh/km, basis, trips, km, confidence, model version, fitted at, error stats
 - `GET /vehicles/{id}/charging-curve` -> bands (SoC, kW, sessions), session count, model version
 
+## Implementation (Phase 11)
+
+Calibration on top of the binned model (`binned-v2`, `calibrate()` in `consumption.py`):
+- the correction for a trip is the recency-weighted mean of the out-of-sample errors of earlier trips (half-life 20 trips), shrunk toward 0 by 5 pseudo-trips; the first evaluated trip is never corrected
+- uncorrected and corrected errors are compared on the same trips; the correction is applied only with >= 10 evaluated trips and a lower average error. Stored in the snapshot's JSON params (no migration); the error summary and evaluation rows are those of the model as used
+- `/consumption`: `wh_per_km` includes the correction when applied; `calibration` shows applied, correction, trips, error without / with it (null for snapshots fitted before `binned-v2`)
+- plans add a note with the correction and the error change; the low-risk margin uses the error of the model as used
+
+Planned vs actual of saved plans needs the trips store (Phase 12).
+
 Not yet: road type, elevation, weather, tires, season beyond temperature, driver behavior, battery temperature on the curve (need routing / weather data, Phase 06+); a UI.
