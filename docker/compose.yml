@@ -1,0 +1,50 @@
+# Base stack. No ports are published here; see compose.dev.yml (local) and compose.prod.yml (VM).
+name: ev-route-optimizer
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  APP_ORIGIN: ${APP_ORIGIN:?set in .env}
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    volumes:
+      - ${EV_DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  ev-migrate:
+    build: ../apps/api
+    image: ${EV_IMAGE_PREFIX:-ev-route-optimizer}/ev-api:${EV_TAG:-local}
+    command: ["alembic", "upgrade", "head"]
+    environment: *api-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ev-api:
+    image: ${EV_IMAGE_PREFIX:-ev-route-optimizer}/ev-api:${EV_TAG:-local}
+    environment: *api-env
+    depends_on:
+      ev-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      retries: 5
+    restart: unless-stopped
+
+  ev-web:
+    build: ../apps/web
+    image: ${EV_IMAGE_PREFIX:-ev-route-optimizer}/ev-web:${EV_TAG:-local}
+    depends_on:
+      ev-api:
+        condition: service_healthy
+    restart: unless-stopped

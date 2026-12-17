@@ -1,0 +1,10 @@
+# Local development: publish ports to localhost only.
+services:
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]
+  ev-api:
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      COOKIE_SECURE: "false"  # plain-http localhost; production keeps the secure default
+  ev-web:
+    ports: ["127.0.0.1:3000:3000"]

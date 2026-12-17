@@ -1,0 +1,11 @@
+version: 1
+project: ev-route-optimizer
+loading:
+  always:
+    - MASTER.md
+    - STATUS.md
+  current_phase_only: true
+  future_phases: do_not_load
+  specs: load_only_if_relevant
+  decisions: load_only_if_relevant
+  development: load_when_relevant

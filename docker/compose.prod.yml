@@ -1,0 +1,9 @@
+# Home-server VM (specs/DEPLOYMENT.md): public access only through Cloudflare Tunnel, no published ports.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set in .env}
+    depends_on: [ev-web]
+    restart: unless-stopped

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -q
+      - name: Migrations render (offline SQL)
+        run: uv run alembic upgrade head --sql > /dev/null
+      - name: Models vs. migrations drift
+        env:
+          DATABASE_URL: sqlite:////tmp/ev-alembic-check.db
+        run: uv run alembic upgrade head && uv run alembic check
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  docker:
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      EV_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image prefix (GHCR needs lowercase)
+        run: echo "EV_IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Validate compose
+        run: |
+          docker compose --env-file .env.example -f docker/compose.yml -f docker/compose.dev.yml config -q
+          CLOUDFLARE_TUNNEL_TOKEN=dummy docker compose --env-file .env.example -f docker/compose.yml -f docker/compose.prod.yml config -q
+      - name: Build images
+        run: docker compose --env-file .env.example -f docker/compose.yml build ev-migrate ev-web
+      - name: Migrations apply on real PostGIS
+        run: |
+          docker compose --env-file .env.example -f docker/compose.yml up -d --wait ev-api
+          docker compose --env-file .env.example -f docker/compose.yml down -v
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker compose --env-file .env.example -f docker/compose.yml push ev-migrate ev-web
