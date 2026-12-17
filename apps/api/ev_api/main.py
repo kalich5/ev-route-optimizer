@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from ev_api.http import (
     auth,
+    plans,
     pricing,
     routes,
     stations,
@@ -44,3 +45,4 @@ app.include_router(vehicle_intel.router)
 app.include_router(routes.router)
 app.include_router(stations.router)
 app.include_router(pricing.router)
+app.include_router(plans.router)

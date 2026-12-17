@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`08-PRICING-TARIFFS` (implemented, awaiting review)
+`09-ROUTE-OPTIMIZER` (implemented, awaiting review)
 
 ## Overall state
 
@@ -25,6 +25,14 @@ Phase 00:
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
 
+Phase 09 (implemented, awaiting review):
+- pure optimizer (`modules/optimizer`): polyline decoding, DC station corridor along the route, charging-stop search (up to 3 stops, target SoC 50–90 %, reserve at chargers and destination), charge time from the vehicle's measured curve capped by station power, profiles fastest / cheapest / balanced / low risk / custom
+- planning service + `POST /plans`: every departure x route alternative x profile, ranked with differences against the winner and explained (consumption basis, SoC source and age, stops with ETA, SoC, time, card and cost)
+- never guessed: no SoC, consumption model or battery capacity = 422; no measured curve = charge time unknown; no tariff = cost unknown (never free), plans with unknown cost never win on cost; currencies never mixed
+- low risk adds the model's recent error to consumption and 10 % more reserve
+- assumes CCS2 / Tesla cars (CHAdeMO-only stations skipped); planning 6 departures x 3 alternatives on a 1000 km route takes ~1.5 s
+- not yet: saved plans / active trip (trips module), elevation, charging losses, live availability, per-stop Google detour routing (detour is straight-line), vehicle connector type, UI and map; never run against real Google / OCM data
+
 Phase 08 (implemented, awaiting review):
 - pricing module: the user's own charging cards and versioned tariffs (network / roaming, country, AC/DC, kWh price, time-of-day windows, session fee, blocking fee with grace and cap, validity intervals), private per user
 - pure cost calculator: Decimal, half-up rounding, DST-safe time-of-day pricing, home tariff beats roaming, monthly fee reported but not added, currencies never mixed, no generic fallback price (`specs/PRICING.md`)
@@ -39,14 +47,14 @@ Phase 07 (implemented, awaiting review):
 - API: `GET /stations` (bbox, min kW, DC only), `GET /stations/{id}` with connectors, status duration, freshness and attribution
 - `OCM_API_KEY` / `OCM_COUNTRIES` only for `ev-worker`; tested with spec-shaped fixtures, never against the real OCM API
 - planned / decommissioned OCM stations show as `OUT_OF_ORDER` (original status text kept); an empty sweep never marks a region removed
-- not yet: live availability (needs an E-Control key, Mobilithek access or Tesla Fleet API), prices (08), corridor search (09), reliability (10), UI
+- not yet: live availability (needs an E-Control key, Mobilithek access or Tesla Fleet API), reliability (10), UI
 
 Phase 06 (implemented, awaiting review):
 - routing module + Google Routes adapter: traffic-aware driving routes with alternatives, distance, duration, static duration, traffic delay, geometry (`specs/ROUTING.md`)
 - `POST /routes/scenarios`: up to 6 departures compared (fastest, earliest arrival, delay vs best); cached in `routing_cache` with dedup and stale fallback when Google is down
 - `GOOGLE_ROUTES_API_KEY` only for `ev-api`; empty = 503; key restriction, daily quota and budget alert in Google Cloud are for the account owner (`specs/DEPLOYMENT.md`)
 - tested with a fake transport shaped by the official docs; never called the real Google API
-- not yet: charging / cost / arrival SoC in the comparison (Phase 09), map UI (tile provider to decide), cache purge
+- not yet: map UI (tile provider to decide), cache purge
 
 Phase 05 (implemented, awaiting review):
 - trip energy from TeslaMate rated range x `cars.efficiency`; DC charging curve points (max kW per SoC per session) imported from `charges`
@@ -85,7 +93,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–06; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 09.
+Review Phases 01–09; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide whether a UI phase (map, plans) comes before Phase 10.
 
 ## Rules
 

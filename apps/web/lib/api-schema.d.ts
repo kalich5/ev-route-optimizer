@@ -404,6 +404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Plan
+         * @description Rank departures x route alternatives x profiles with charging stops; nothing is saved.
+         */
+        post: operations["create_plan_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -596,6 +616,15 @@ export interface components {
             /** Sessions */
             sessions: number;
         };
+        /** CustomWeights */
+        CustomWeights: {
+            /** Time Per Min */
+            time_per_min: number;
+            /** Cost Per Unit */
+            cost_per_unit: number;
+            /** Risk Per Min */
+            risk_per_min: number;
+        };
         /** ErrorStatsOut */
         ErrorStatsOut: {
             /** Evaluated Trips */
@@ -675,11 +704,136 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PlanIn */
+        PlanIn: {
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            origin: components["schemas"]["LatLngIn"];
+            destination: components["schemas"]["LatLngIn"];
+            /** Departures */
+            departures?: string[];
+            /** Start Soc Pct */
+            start_soc_pct?: number | null;
+            /** Outside Temp C */
+            outside_temp_c?: number | null;
+            /** Wh Per Km */
+            wh_per_km?: number | null;
+            /**
+             * Reserve Soc Pct
+             * @default 10
+             */
+            reserve_soc_pct: number;
+            /**
+             * Min Arrival Soc Pct
+             * @default 10
+             */
+            min_arrival_soc_pct: number;
+            /**
+             * Corridor Km
+             * @default 5
+             */
+            corridor_km: number;
+            /**
+             * Currency
+             * @default CZK
+             */
+            currency: string;
+            /**
+             * Value Of Time Per Hour
+             * @default 300
+             */
+            value_of_time_per_hour: number;
+            custom?: components["schemas"]["CustomWeights"] | null;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Profile */
+            profile: string;
+            /** Feasible */
+            feasible: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Stops */
+            stops: components["schemas"]["StopOut"][];
+            /** Drive Min */
+            drive_min: number;
+            /** Traffic Delay Min */
+            traffic_delay_min: number;
+            /** Charge Min */
+            charge_min: number | null;
+            /** Detour Min */
+            detour_min: number;
+            /** Wait Min */
+            wait_min: number;
+            /** Total Min */
+            total_min: number | null;
+            /** Arrival At */
+            arrival_at: string | null;
+            /** Arrival Soc Pct */
+            arrival_soc_pct: number;
+            /** Min Soc Pct */
+            min_soc_pct: number;
+            /** Cost */
+            cost: string;
+            /** Cost Complete */
+            cost_complete: boolean;
+            /** Risk Min */
+            risk_min: number;
+            /** Score */
+            score: number | null;
+            /** Reasons */
+            reasons: string[];
+        };
+        /** PlanResponse */
+        PlanResponse: {
+            /** Start Soc Pct */
+            start_soc_pct: number;
+            /** Soc Source */
+            soc_source: string;
+            /** Soc Age Min */
+            soc_age_min: number | null;
+            /** Currency */
+            currency: string;
+            /** Value Of Time Per Hour */
+            value_of_time_per_hour: number;
+            /** Options */
+            options: components["schemas"]["RouteOptionPlans"][];
+            /** Rankings */
+            rankings: {
+                [key: string]: components["schemas"]["RankEntry"][];
+            };
+            /** Notes */
+            notes: string[];
+        };
         /**
          * Quality
          * @enum {string}
          */
         Quality: "VALID" | "SUSPICIOUS" | "INVALID";
+        /** RankEntry */
+        RankEntry: {
+            /** Scenario Index */
+            scenario_index: number;
+            /** Route Index */
+            route_index: number;
+            /** Feasible */
+            feasible: boolean;
+            /** Score */
+            score: number | null;
+            /** Total Min */
+            total_min: number | null;
+            /** Cost */
+            cost: string;
+            /** Cost Complete */
+            cost_complete: boolean;
+            /** Delta Min */
+            delta_min: number | null;
+            /** Delta Cost */
+            delta_cost: string | null;
+        };
         /**
          * Role
          * @enum {string}
@@ -701,6 +855,34 @@ export interface components {
             labels: string[];
             /** Warnings */
             warnings: string[];
+        };
+        /** RouteOptionPlans */
+        RouteOptionPlans: {
+            /** Scenario Index */
+            scenario_index: number;
+            /** Route Index */
+            route_index: number;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /** Labels */
+            labels: string[];
+            /** Distance Km */
+            distance_km: number;
+            /** Polyline */
+            polyline: string;
+            /** Wh Per Km */
+            wh_per_km: number;
+            /** Consumption Basis */
+            consumption_basis: string;
+            /** Consumption Confidence */
+            consumption_confidence: number | null;
+            /** Plans */
+            plans: {
+                [key: string]: components["schemas"]["PlanOut"];
+            };
         };
         /** ScenarioOut */
         ScenarioOut: {
@@ -806,6 +988,45 @@ export interface components {
          * @enum {string}
          */
         StationStatus: "AVAILABLE" | "OCCUPIED" | "CHARGING" | "OFFLINE" | "UNKNOWN" | "OUT_OF_ORDER";
+        /** StopOut */
+        StopOut: {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /** Name */
+            name: string;
+            /** Operator */
+            operator: string | null;
+            /** Along Km */
+            along_km: number;
+            /** Detour Km */
+            detour_km: number;
+            /**
+             * Eta
+             * Format: date-time
+             */
+            eta: string;
+            /** Arrive Soc Pct */
+            arrive_soc_pct: number;
+            /** Depart Soc Pct */
+            depart_soc_pct: number;
+            /** Energy Kwh */
+            energy_kwh: number;
+            /** Charge Min */
+            charge_min: number | null;
+            /** Max Power Kw */
+            max_power_kw: number;
+            /** Status */
+            status: string;
+            /** Cost */
+            cost: string | null;
+            /** Card Label */
+            card_label: string | null;
+            /** Roaming */
+            roaming: boolean | null;
+        };
         /** TariffIn */
         TariffIn: {
             /** Operator Match */
@@ -2131,6 +2352,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CostEstimateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
                 };
             };
             /** @description Validation Error */

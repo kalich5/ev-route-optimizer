@@ -2021,6 +2021,66 @@
           }
         }
       }
+    },
+    "/plans": {
+      "post": {
+        "tags": [
+          "planning"
+        ],
+        "summary": "Create Plan",
+        "description": "Rank departures x route alternatives x profiles with charging stops; nothing is saved.",
+        "operationId": "create_plan_plans_post",
+        "parameters": [
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2562,6 +2622,35 @@
         ],
         "title": "CurveBandOut"
       },
+      "CustomWeights": {
+        "properties": {
+          "time_per_min": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Time Per Min"
+          },
+          "cost_per_unit": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Cost Per Unit"
+          },
+          "risk_per_min": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Risk Per Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time_per_min",
+          "cost_per_unit",
+          "risk_per_min"
+        ],
+        "title": "CustomWeights"
+      },
       "ErrorStatsOut": {
         "properties": {
           "evaluated_trips": {
@@ -2891,6 +2980,327 @@
         ],
         "title": "PasswordChange"
       },
+      "PlanIn": {
+        "properties": {
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/LatLngIn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/LatLngIn"
+          },
+          "departures": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Departures"
+          },
+          "start_soc_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Soc Pct"
+          },
+          "outside_temp_c": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 60.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Temp C"
+          },
+          "wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wh Per Km"
+          },
+          "reserve_soc_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Reserve Soc Pct",
+            "default": 10
+          },
+          "min_arrival_soc_pct": {
+            "type": "number",
+            "maximum": 80.0,
+            "minimum": 0.0,
+            "title": "Min Arrival Soc Pct",
+            "default": 10
+          },
+          "corridor_km": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.5,
+            "title": "Corridor Km",
+            "default": 5
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "default": "CZK"
+          },
+          "value_of_time_per_hour": {
+            "type": "number",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Value Of Time Per Hour",
+            "default": 300
+          },
+          "custom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomWeights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_id",
+          "origin",
+          "destination"
+        ],
+        "title": "PlanIn"
+      },
+      "PlanOut": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopOut"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "drive_min": {
+            "type": "number",
+            "title": "Drive Min"
+          },
+          "traffic_delay_min": {
+            "type": "number",
+            "title": "Traffic Delay Min"
+          },
+          "charge_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Min"
+          },
+          "detour_min": {
+            "type": "number",
+            "title": "Detour Min"
+          },
+          "wait_min": {
+            "type": "number",
+            "title": "Wait Min"
+          },
+          "total_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Min"
+          },
+          "arrival_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival At"
+          },
+          "arrival_soc_pct": {
+            "type": "number",
+            "title": "Arrival Soc Pct"
+          },
+          "min_soc_pct": {
+            "type": "number",
+            "title": "Min Soc Pct"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "cost_complete": {
+            "type": "boolean",
+            "title": "Cost Complete"
+          },
+          "risk_min": {
+            "type": "number",
+            "title": "Risk Min"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "feasible",
+          "reason",
+          "stops",
+          "drive_min",
+          "traffic_delay_min",
+          "charge_min",
+          "detour_min",
+          "wait_min",
+          "total_min",
+          "arrival_at",
+          "arrival_soc_pct",
+          "min_soc_pct",
+          "cost",
+          "cost_complete",
+          "risk_min",
+          "score",
+          "reasons"
+        ],
+        "title": "PlanOut"
+      },
+      "PlanResponse": {
+        "properties": {
+          "start_soc_pct": {
+            "type": "number",
+            "title": "Start Soc Pct"
+          },
+          "soc_source": {
+            "type": "string",
+            "title": "Soc Source"
+          },
+          "soc_age_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soc Age Min"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "value_of_time_per_hour": {
+            "type": "number",
+            "title": "Value Of Time Per Hour"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RouteOptionPlans"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "rankings": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/RankEntry"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Rankings"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_soc_pct",
+          "soc_source",
+          "soc_age_min",
+          "currency",
+          "value_of_time_per_hour",
+          "options",
+          "rankings",
+          "notes"
+        ],
+        "title": "PlanResponse"
+      },
       "Quality": {
         "type": "string",
         "enum": [
@@ -2899,6 +3309,87 @@
           "INVALID"
         ],
         "title": "Quality"
+      },
+      "RankEntry": {
+        "properties": {
+          "scenario_index": {
+            "type": "integer",
+            "title": "Scenario Index"
+          },
+          "route_index": {
+            "type": "integer",
+            "title": "Route Index"
+          },
+          "feasible": {
+            "type": "boolean",
+            "title": "Feasible"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "total_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Min"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "cost_complete": {
+            "type": "boolean",
+            "title": "Cost Complete"
+          },
+          "delta_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Min"
+          },
+          "delta_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_index",
+          "route_index",
+          "feasible",
+          "score",
+          "total_min",
+          "cost",
+          "cost_complete",
+          "delta_min",
+          "delta_cost"
+        ],
+        "title": "RankEntry"
       },
       "Role": {
         "type": "string",
@@ -2957,6 +3448,78 @@
           "warnings"
         ],
         "title": "RouteOptionOut"
+      },
+      "RouteOptionPlans": {
+        "properties": {
+          "scenario_index": {
+            "type": "integer",
+            "title": "Scenario Index"
+          },
+          "route_index": {
+            "type": "integer",
+            "title": "Route Index"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "polyline": {
+            "type": "string",
+            "title": "Polyline"
+          },
+          "wh_per_km": {
+            "type": "number",
+            "title": "Wh Per Km"
+          },
+          "consumption_basis": {
+            "type": "string",
+            "title": "Consumption Basis"
+          },
+          "consumption_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Confidence"
+          },
+          "plans": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PlanOut"
+            },
+            "type": "object",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_index",
+          "route_index",
+          "departure_at",
+          "labels",
+          "distance_km",
+          "polyline",
+          "wh_per_km",
+          "consumption_basis",
+          "consumption_confidence",
+          "plans"
+        ],
+        "title": "RouteOptionPlans"
       },
       "ScenarioOut": {
         "properties": {
@@ -3308,6 +3871,126 @@
           "OUT_OF_ORDER"
         ],
         "title": "StationStatus"
+      },
+      "StopOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "along_km": {
+            "type": "number",
+            "title": "Along Km"
+          },
+          "detour_km": {
+            "type": "number",
+            "title": "Detour Km"
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Eta"
+          },
+          "arrive_soc_pct": {
+            "type": "number",
+            "title": "Arrive Soc Pct"
+          },
+          "depart_soc_pct": {
+            "type": "number",
+            "title": "Depart Soc Pct"
+          },
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "charge_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Min"
+          },
+          "max_power_kw": {
+            "type": "number",
+            "title": "Max Power Kw"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "card_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Label"
+          },
+          "roaming": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roaming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "name",
+          "operator",
+          "along_km",
+          "detour_km",
+          "eta",
+          "arrive_soc_pct",
+          "depart_soc_pct",
+          "energy_kwh",
+          "charge_min",
+          "max_power_kw",
+          "status",
+          "cost",
+          "card_label",
+          "roaming"
+        ],
+        "title": "StopOut"
       },
       "TariffIn": {
         "properties": {

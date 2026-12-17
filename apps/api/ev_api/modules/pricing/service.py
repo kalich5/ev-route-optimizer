@@ -173,15 +173,20 @@ def _terms(c: ChargingCard, t: Tariff) -> TariffTerms:
     )
 
 
-def estimate_for_user(
-    db: Session, owner_id: uuid.UUID, station_id: uuid.UUID, session: ChargeSession
-) -> CostEstimateOut:
+def tariff_terms(db: Session, owner_id: uuid.UUID) -> list[TariffTerms]:
+    """All tariff versions of the user's cards, ready for the pure calculator."""
     rows = db.execute(
         select(ChargingCard, Tariff)
         .join(Tariff, Tariff.card_id == ChargingCard.id)
         .where(ChargingCard.owner_id == owner_id)
     )
-    options = estimate([_terms(c, t) for c, t in rows], session)
+    return [_terms(c, t) for c, t in rows]
+
+
+def estimate_for_user(
+    db: Session, owner_id: uuid.UUID, station_id: uuid.UUID, session: ChargeSession
+) -> CostEstimateOut:
+    options = estimate(tariff_terms(db, owner_id), session)
     return CostEstimateOut(
         station_id=station_id,
         options=[
