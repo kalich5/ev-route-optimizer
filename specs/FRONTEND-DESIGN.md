@@ -82,3 +82,22 @@ The same information architecture and component system should be shared across d
 
 Reusable components should cover:
 buttons, cards, status chips, price, SoC, charging power, route summary, route alternatives, station cards, vehicle cards, tariff cards, alerts, navigation, map, route timeline, charging stops, reliability badges.
+
+## Breakpoints (implemented, `apps/web/components/theme.ts`)
+
+Composition follows width; touch density follows `@media (pointer: coarse)`, because an iPad Pro in landscape (1366–1376 px) is wider than many laptops.
+
+| Device class | Width | MUI key | Navigation | Home composition |
+|---|---|---|---|---|
+| Small phone | < 390 | `xs` | top bar + bottom navigation | stacked cards |
+| Large phone | 390–599 | `xs` | top bar + bottom navigation | stacked cards |
+| Phone landscape / small tablet | 600–743 | `sm` | top bar + bottom navigation | stacked cards |
+| iPad portrait | 744–1023 | `md` | navigation rail (88 px) | stacked, wider padding |
+| iPad landscape / iPad Pro | 1024–1279 | `lg` | permanent drawer (240 px) | map 8/12 + planning panel 4/12 |
+| Desktop | 1280–1599 | `xl` | permanent drawer | map 8/12 + panel 4/12 |
+| Wide desktop | ≥ 1600 | `wide` | permanent drawer | map 9/12 + panel 3/12 |
+
+- Touch (`pointer: coarse`): buttons, icon buttons and list items are at least 44 px tall.
+- Safe areas: the top bar, drawer and bottom navigation pad with `env(safe-area-inset-*)` (`viewport-fit=cover`).
+- Theme: Light / Dark / Auto (system), stored on the device by MUI (`localStorage`); an inline script applies it before first paint. The dark palette uses a near-black background for OLED.
+- UI text is Czech; no i18n framework yet.

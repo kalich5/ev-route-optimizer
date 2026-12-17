@@ -19,6 +19,7 @@ Invoke-Step 'apps/api' 'uv' @('run', 'ruff', 'format', '--check', '.')
 Invoke-Step 'apps/api' 'uv' @('run', 'mypy')
 Invoke-Step 'apps/api' 'uv' @('run', 'pytest', '-q')
 Invoke-Step 'apps/api' 'uv' @('run', 'alembic', 'upgrade', 'head', '--sql')
+Invoke-Step 'apps/api' 'uv' @('run', 'python', '-m', 'ev_api.export_openapi', '../web/lib/openapi.json')
 
 # Models vs. migrations drift check on a throwaway SQLite file.
 $checkDb = Join-Path $env:TEMP 'ev-alembic-check.db'
@@ -36,5 +37,7 @@ Invoke-Step 'apps/web' 'npm.cmd' @('ci')
 Invoke-Step 'apps/web' 'npm.cmd' @('run', 'lint')
 Invoke-Step 'apps/web' 'npm.cmd' @('run', 'typecheck')
 Invoke-Step 'apps/web' 'npm.cmd' @('run', 'build')
+Invoke-Step 'apps/web' 'npm.cmd' @('run', 'gen:api')
+# Regenerated in place; CI fails if the committed copies differ.
 
 Write-Host 'All checks passed.' -ForegroundColor Green

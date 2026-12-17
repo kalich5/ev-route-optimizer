@@ -26,6 +26,8 @@ jobs:
         env:
           DATABASE_URL: sqlite:////tmp/ev-alembic-check.db
         run: uv run alembic upgrade head && uv run alembic check
+      - name: Committed OpenAPI schema is current
+        run: uv run python -m ev_api.export_openapi ../web/lib/openapi.json && git diff --exit-code ../web/lib/openapi.json
 
   web:
     runs-on: ubuntu-latest
@@ -43,6 +45,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - name: API types match the committed OpenAPI schema
+        run: npm run gen:api && git diff --exit-code lib/api-schema.d.ts
 
   docker:
     needs: [api, web]

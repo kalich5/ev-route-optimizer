@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`02-BACKEND` (implemented, awaiting review)
+`03-FRONTEND-PWA` (implemented, awaiting review)
 
 ## Overall state
 
@@ -20,9 +20,19 @@ IN PROGRESS
 
 Phase 00:
 - done: repo structure (`apps/api`, `apps/web`, `docker/`), `.env.example`, compose (base/dev/prod), Alembic baseline (PostGIS), CI workflow
-- remaining: verify `docker compose up` (image builds, migrations on PostGIS) on the VM; Docker not available on the authoring machine
+- done in CI: image builds and migrations on real PostGIS (`docker` job)
+- remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Phase 03 (implemented, awaiting review):
+- Next.js + MUI shell, Czech UI; Light / Dark / Auto theme stored per device, no flash on load
+- explicit device-class breakpoints (phones, iPad portrait, iPad landscape/Pro, desktop, wide) in `specs/FRONTEND-DESIGN.md`; bottom navigation / rail / drawer
+- login page, client-side auth guard, profile with theme switch and logout; section pages are placeholders for later phases
+- PWA: manifest, generated PNG icons (incl. maskable, Apple touch), iOS metadata, hand-written service worker (never caches `/api` or app HTML; offline page)
+- API types generated from the FastAPI OpenAPI schema (`lib/api-schema.d.ts`); CI fails if they drift
+- verified in Chrome: login, SW active, caches contain no `/api` or app HTML, offline redirect with the server stopped, theme persists across reload, navigation at 375 / 820 / 1366 / 1920 px
+- not verified on a real iPhone/iPad (install to Home Screen, safe areas)
 
 Phase 02 (implemented, awaiting review):
 - own accounts: argon2 passwords, DB sessions (sha256 of httpOnly cookie), per-email login lockout, Origin check; no public signup, first admin via `python -m ev_api.cli create-admin`
@@ -34,7 +44,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Verify on the VM (Docker startup, tests on PostgreSQL), review Phases 01–02, then Phase 03 Frontend/PWA.
+Review Phases 01–03; install the PWA on an iPhone/iPad to check standalone mode and safe areas; verify on the VM (Docker startup, tests on PostgreSQL); then Phase 04 TeslaMate.
 
 ## Rules
 
