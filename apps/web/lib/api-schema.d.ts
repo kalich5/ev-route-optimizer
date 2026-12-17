@@ -282,6 +282,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Stations */
+        get: operations["search_stations_stations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{station_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Station */
+        get: operations["get_station_stations__station_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -338,6 +372,17 @@ export interface components {
             source_system: string;
             /** Source Entity Id */
             source_entity_id: string;
+        };
+        /** ConnectorOut */
+        ConnectorOut: {
+            /** Kind */
+            kind: string | null;
+            /** Current */
+            current: string | null;
+            /** Power Kw */
+            power_kw: number | null;
+            /** Quantity */
+            quantity: number;
         };
         /** ConsumptionOut */
         ConsumptionOut: {
@@ -518,6 +563,69 @@ export interface components {
             /** Earliest Arrival Index */
             earliest_arrival_index: number | null;
         };
+        /** StationListOut */
+        StationListOut: {
+            /** Stations */
+            stations: components["schemas"]["StationOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** StationOut */
+        StationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Operator */
+            operator: string | null;
+            /** Address */
+            address: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Max Power Kw */
+            max_power_kw: number | null;
+            /** Has Dc */
+            has_dc: boolean;
+            /** Connectors */
+            connectors: components["schemas"]["ConnectorOut"][];
+            status: components["schemas"]["StationStatus"];
+            /** Source Status */
+            source_status: string | null;
+            /**
+             * Status Since
+             * Format: date-time
+             */
+            status_since: string;
+            /** Status Duration S */
+            status_duration_s: number;
+            /**
+             * Status Observed At
+             * Format: date-time
+             */
+            status_observed_at: string;
+            /** Source System */
+            source_system: string;
+            /** Data Provider */
+            data_provider: string | null;
+            /** Licence */
+            licence: string | null;
+            /** Source Timestamp */
+            source_timestamp: string | null;
+            /** Removed At */
+            removed_at: string | null;
+        };
+        /**
+         * StationStatus
+         * @enum {string}
+         */
+        StationStatus: "AVAILABLE" | "OCCUPIED" | "CHARGING" | "OFFLINE" | "UNKNOWN" | "OUT_OF_ORDER";
         /** TeslaMateLink */
         TeslaMateLink: {
             /**
@@ -1375,6 +1483,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScenariosOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_stations_stations_get: {
+        parameters: {
+            query: {
+                south: number;
+                west: number;
+                north: number;
+                east: number;
+                min_power_kw?: number | null;
+                dc_only?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_station_stations__station_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationOut"];
                 };
             };
             /** @description Validation Error */

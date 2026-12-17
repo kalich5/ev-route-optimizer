@@ -1,19 +1,22 @@
-"""Background worker: TeslaMate MQTT live state + periodic historical import.
+"""Background worker: TeslaMate MQTT live state, periodic historical import, station sync.
 
-Run: python -m ev_api.worker. With TeslaMate not configured it logs and idles, so the
-container can stay up in deployments without TeslaMate.
+Run: python -m ev_api.worker. With nothing configured it logs and idles, so the
+container can stay up in deployments without TeslaMate or a station source.
 """
 
 import logging
+import re
 import socket
 import time
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
+from ev_api.adapters.openchargemap.client import OpenChargeMapProvider
 from ev_api.adapters.teslamate import mqtt as tm_mqtt
 from ev_api.adapters.teslamate.source import SOURCE_SYSTEM, TeslaMateSource, make_engine
 from ev_api.db import SessionLocal
+from ev_api.modules.stations.service import sync_region
 from ev_api.modules.telemetry.importer import run_import
 from ev_api.modules.telemetry.live import LiveStateBuffer
 from ev_api.modules.telemetry.service import linked_vehicle_ids
@@ -53,8 +56,13 @@ def _start_mqtt(buffer: LiveStateBuffer) -> mqtt.Client:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    if not (settings.teslamate_mqtt_host or settings.teslamate_db_url):
-        log.info("TeslaMate not configured (TESLAMATE_* empty); worker idle")
+    stations = OpenChargeMapProvider(settings.ocm_api_key) if settings.ocm_api_key else None
+    regions = [c.strip().upper() for c in settings.ocm_countries.split(",") if c.strip()]
+    if any(not re.fullmatch(r"[A-Z]{2}", r) for r in regions):
+        # An empty or odd code could make the provider sweep the whole world.
+        raise SystemExit(f"OCM_COUNTRIES must be ISO country codes, got {settings.ocm_countries!r}")
+    if not (settings.teslamate_mqtt_host or settings.teslamate_db_url or stations):
+        log.info("Nothing configured (TESLAMATE_*, OCM_API_KEY empty); worker idle")
         while True:
             time.sleep(3600)
 
@@ -67,7 +75,7 @@ def main() -> None:
         else None
     )
 
-    next_import = 0.0
+    next_import = next_station_sync = 0.0
     while True:
         try:
             with SessionLocal() as db:
@@ -102,6 +110,24 @@ def main() -> None:
             # TeslaMate/Pi outage must not kill the worker; retry on the next tick.
             log.exception("Worker tick failed")
             next_import = time.monotonic() + 300
+        if stations is not None and time.monotonic() >= next_station_sync:
+            # Own try: a station source outage must not affect TeslaMate and vice versa.
+            # shortcut: the sweep blocks live flushes for its duration (~1 min for CZ).
+            try:
+                with SessionLocal() as db:
+                    for region in regions:
+                        synced = sync_region(
+                            db,
+                            stations,
+                            region,
+                            settings.ocm_page_size,
+                            settings.ocm_page_pause_s,
+                        )
+                        log.info("Station sync %s: %s", region, synced)
+                next_station_sync = time.monotonic() + settings.station_sync_interval_s
+            except Exception:
+                log.exception("Station sync failed")
+                next_station_sync = time.monotonic() + 3600
         time.sleep(settings.live_flush_interval_s)
 
 

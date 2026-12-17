@@ -2,6 +2,7 @@
 
 from ev_api.db import Base
 from ev_api.modules.routing.models import RouteCacheEntry
+from ev_api.modules.stations.models import Station, StationStatusEvent
 from ev_api.modules.telemetry.models import (
     ChargeCurvePoint,
     ChargingSession,
@@ -21,6 +22,8 @@ __all__ = [
     "ImportCursor",
     "LiveState",
     "RouteCacheEntry",
+    "Station",
+    "StationStatusEvent",
     "TeslaMateCarLink",
     "Trip",
     "TripEvaluation",

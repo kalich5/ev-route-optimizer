@@ -55,6 +55,9 @@ services:
       TESLAMATE_MQTT_PORT: ${TESLAMATE_MQTT_PORT:-1883}
       TESLAMATE_MQTT_USERNAME: ${TESLAMATE_MQTT_USERNAME:-}
       TESLAMATE_MQTT_PASSWORD: ${TESLAMATE_MQTT_PASSWORD:-}
+      # Station sync (only the worker calls charging providers, never ev-api).
+      OCM_API_KEY: ${OCM_API_KEY:-}
+      OCM_COUNTRIES: ${OCM_COUNTRIES:-CZ}
     depends_on:
       ev-migrate:
         condition: service_completed_successfully

@@ -100,6 +100,12 @@ Izolace selhání je na úrovni fyzických strojů: restart/upgrade Proxmoxu nez
 - Cena: každý odjezd ve scénáři = 1 požadavek SKU Pro (`TRAFFIC_AWARE`), alternativní trasy v něm jsou zdarma; měsíčně 5 000 požadavků Pro zdarma. API omezuje na 6 odjezdů na požadavek a výsledky cachuje (10 min pro blízký odjezd, 6 h pro vzdálený).
 - Výpadek / vyčerpaná kvóta: vrátí se prošlý výsledek z cache s příznakem `stale`, jinak 503.
 
+## Data o nabíjecích stanicích
+
+- `OCM_API_KEY` (Open Charge Map, zdarma po registraci aplikace) a `OCM_COUNTRIES` jen v `.env`; dostává je pouze `ev-worker`, `ev-api` poskytovatele nikdy nevolá.
+- Worker jednou denně projde zadané země po stránkách (200 stanic, 2 s pauza), dle fair-use pravidel OCM. Výpadek OCM neovlivní import z TeslaMate.
+- Data OCM jsou CC BY 4.0, importovaná data patří původnímu poskytovateli: UI musí zobrazit `data_provider` a licenci.
+
 ## Bezpečnost
 
 - Žádný port forward na routeru; veřejný vstup jen přes Cloudflare Tunnel.

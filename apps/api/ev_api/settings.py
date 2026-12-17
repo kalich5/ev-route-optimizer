@@ -25,5 +25,12 @@ class Settings(BaseSettings):
     # Google Routes API key (restrict it to the Routes API). Empty = routing off (503).
     google_routes_api_key: str = ""
 
+    # Open Charge Map (station data, synced by the worker). Empty key = no station sync.
+    ocm_api_key: str = ""
+    ocm_countries: str = "CZ"  # comma separated ISO codes swept each sync
+    ocm_page_size: int = 200
+    ocm_page_pause_s: float = 2.0
+    station_sync_interval_s: int = 24 * 3600
+
 
 settings = Settings()

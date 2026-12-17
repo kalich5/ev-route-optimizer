@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`06-GOOGLE-ROUTES` (implemented, awaiting review)
+`07-CHARGING-INFRASTRUCTURE` (implemented, awaiting review)
 
 ## Overall state
 
@@ -24,6 +24,15 @@ Phase 00:
 - remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Phase 07 (implemented, awaiting review):
+- provider research recorded with verification date (`specs/CHARGING-PROVIDERS.md`): Open Charge Map usable; no legitimate live free/occupied source for Czechia found
+- stations module + Open Charge Map adapter: daily per-country sweep in `ev-worker` (own error isolation), status change events, removal only after a complete sweep
+- OCM "operational" maps to `UNKNOWN`, never `AVAILABLE`; `AvailabilityProvider` port ready for a live source
+- API: `GET /stations` (bbox, min kW, DC only), `GET /stations/{id}` with connectors, status duration, freshness and attribution
+- `OCM_API_KEY` / `OCM_COUNTRIES` only for `ev-worker`; tested with spec-shaped fixtures, never against the real OCM API
+- planned / decommissioned OCM stations show as `OUT_OF_ORDER` (original status text kept); an empty sweep never marks a region removed
+- not yet: live availability (needs an E-Control key, Mobilithek access or Tesla Fleet API), prices (08), corridor search (09), reliability (10), UI
 
 Phase 06 (implemented, awaiting review):
 - routing module + Google Routes adapter: traffic-aware driving routes with alternatives, distance, duration, static duration, traffic delay, geometry (`specs/ROUTING.md`)
@@ -69,7 +78,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–06; create and restrict a Google Routes API key; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 07.
+Review Phases 01–06; create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 08.
 
 ## Rules
 
