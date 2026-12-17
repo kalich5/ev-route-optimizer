@@ -80,6 +80,25 @@ def _set_status(
     )
 
 
+LIVE_STATUSES = {StationStatus.AVAILABLE, StationStatus.OCCUPIED, StationStatus.CHARGING}
+LIVE_STATUS_TTL_S = 1800  # a live free/occupied status older than this is UNKNOWN again
+
+
+def _live_fresh(station: Station, now: datetime) -> bool:
+    return (
+        station.id is not None
+        and station.status in LIVE_STATUSES
+        and (now - station.status_observed_at).total_seconds() <= LIVE_STATUS_TTL_S
+    )
+
+
+def effective_status(station: Station, now: datetime) -> StationStatus:
+    """Expired live free / occupied counts as UNKNOWN: an old AVAILABLE is worse than none."""
+    if station.status in LIVE_STATUSES and not _live_fresh(station, now):
+        return StationStatus.UNKNOWN
+    return station.status
+
+
 def upsert_stations(db: Session, records: list[StationRecord], scope: str, now: datetime) -> None:
     for record in records:
         station = db.scalar(
@@ -106,6 +125,8 @@ def upsert_stations(db: Session, records: list[StationRecord], scope: str, now: 
         station.source_timestamp = record.source_timestamp
         station.last_seen_at = now
         station.removed_at = None
+        if record.status == StationStatus.UNKNOWN and _live_fresh(station, now):
+            continue  # "no idea" from the static source never overrides a fresh live status
         _set_status(db, station, record.status, record.source_status, record.source_system, now)
 
 
@@ -170,12 +191,25 @@ def apply_availability(db: Session, provider: AvailabilityProvider) -> int:
 
 
 def _by_source(db: Session, record: StatusRecord) -> Station | None:
-    return db.scalar(
+    """Same source as the station data, else (an app's own ids) the nearest station by position."""
+    station = db.scalar(
         select(Station).where(
             Station.source_system == record.source_system,
             Station.source_entity_id == record.source_entity_id,
         )
     )
+    if station is not None or record.lat is None or record.lon is None:
+        return station
+    pad = 0.01  # ~1 km, more than the radius
+    nearby = db.execute(
+        select(Station.id, Station.lat, Station.lon).where(
+            Station.removed_at.is_(None),
+            Station.lat.between(record.lat - pad, record.lat + pad),
+            Station.lon.between(record.lon - pad, record.lon + pad),
+        )
+    ).all()
+    best = _nearest(record.lat, record.lon, nearby)
+    return db.get(Station, best) if best is not None else None
 
 
 MATCH_RADIUS_M = 150.0  # a TeslaMate session this close to a station counts as charged there
@@ -209,19 +243,27 @@ def _sessions_by_station(
     ).all()
     wanted = {s.id for s in stations}
     matched: dict[uuid.UUID, list[datetime]] = defaultdict(list)
-    # shortcut: brute force (no spatial index), fine at family scale; use PostGIS if it gets slow.
     for lat, lon, at in sites:
-        best, best_m = None, MATCH_RADIUS_M
-        for sid, st_lat, st_lon in nearby:
-            # equirectangular distance: exact enough within a few hundred metres
-            dx = math.radians(lon - st_lon) * math.cos(math.radians(lat)) * 6_371_000
-            dy = math.radians(lat - st_lat) * 6_371_000
-            d = math.hypot(dx, dy)
-            if d <= best_m:
-                best, best_m = sid, d
+        best = _nearest(lat, lon, nearby)
         if best in wanted:
             matched[best].append(at)
     return matched
+
+
+def _nearest(
+    lat: float, lon: float, stations: Sequence[tuple[uuid.UUID, float, float]]
+) -> uuid.UUID | None:
+    """Nearest station id within MATCH_RADIUS_M, or None."""
+    best, best_m = None, MATCH_RADIUS_M
+    # shortcut: brute force (no spatial index), fine at family scale; use PostGIS if it gets slow.
+    for sid, st_lat, st_lon in stations:
+        # equirectangular distance: exact enough within a few hundred metres
+        dx = math.radians(lon - st_lon) * math.cos(math.radians(lat)) * 6_371_000
+        dy = math.radians(lat - st_lat) * 6_371_000
+        d = math.hypot(dx, dy)
+        if d <= best_m:
+            best, best_m = sid, d
+    return best
 
 
 def reliability_for(
@@ -257,7 +299,7 @@ def _out(station: Station, now: datetime, rel: Reliability) -> StationOut:
         max_power_kw=station.max_power_kw,
         has_dc=station.has_dc,
         connectors=[ConnectorOut(**c) for c in station.connectors],
-        status=station.status,
+        status=effective_status(station, now),
         source_status=station.source_status,
         status_since=station.status_since,
         status_duration_s=(now - station.status_since).total_seconds(),

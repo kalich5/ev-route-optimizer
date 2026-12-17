@@ -41,4 +41,4 @@ Unconfirmed for Open Charge Map: rate limits, maximum `maxresults`, the StatusTy
 ### Implemented (Phase 07)
 
 - First adapter: Open Charge Map, static data + operational status. `IsOperational` false -> `OUT_OF_ORDER`; true or unknown -> `UNKNOWN` (never `AVAILABLE`: OCM does not know whether a charger is free). The source's status title is kept verbatim.
-- Live free/occupied for Czechia: no legitimate source found. Options needing the owner's action: E-Control key (Austria), Mobilithek registration (Germany), Tesla Fleet API (Superchargers near the own car).
+- Live free/occupied for Czechia: no legitimate source found. A bridge for an Android worker (provider app on an emulator) exists since Phase 13, without a chosen app (`specs/ANDROID-ARTEMIS.md`). Options needing the owner's action: E-Control key (Austria), Mobilithek registration (Germany), Tesla Fleet API (Superchargers near the own car).

@@ -59,6 +59,10 @@ class StatusRecord:
     status: StationStatus
     source_status: str | None
     observed_at: datetime
+    # Position for sources with their own station ids (e.g. a provider app via the Android
+    # worker): matched to the nearest known station when the ids do not match.
+    lat: float | None = None
+    lon: float | None = None
 
 
 class ChargingProvider(Protocol):
@@ -72,7 +76,10 @@ class ChargingProvider(Protocol):
 
 
 class AvailabilityProvider(Protocol):
-    """Live free/occupied status. No legitimate source for Czechia yet (CHARGING-PROVIDERS.md)."""
+    """Live free/occupied status. No legitimate source for Czechia yet (CHARGING-PROVIDERS.md).
+
+    Adapters: the Android worker bridge (adapters/android_worker); more can be added.
+    """
 
     source_system: str
 

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`12-ACTIVE-TRIP` (implemented, awaiting review)
+`13-ANDROID-ARTEMIS` (bridge implemented, awaiting review; no app chosen)
 
 ## Overall state
 
@@ -24,6 +24,11 @@ Phase 00:
 - remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Phase 13 (bridge implemented, awaiting review):
+- Android worker adapter behind the existing live availability port, JSON contract v1 (`specs/ANDROID-ARTEMIS.md`); polled by `ev-worker` when `ANDROID_WORKER_URL` is set, off by default; app statuses matched to the nearest known station by position
+- live free / occupied expires after 30 min (then UNKNOWN in the app and in plans); the daily Open Charge Map sweep no longer wipes a fresh live status
+- not yet: the worker service with emulator / ARTEMIS on the VM, a chosen provider app (terms and the owner's own account first), prices from apps
 
 Phase 12 (implemented, awaiting review):
 - trips module (`active_trips`, migration 0010): "Spustit cestu" on a plan stores that plan (no new Google call); one active trip per vehicle (a new one cancels the old); private to the owner; the route line is dropped when the trip ends
@@ -122,7 +127,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–12; try an active trip on an iPhone (PWA, screen lock); create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then Phase 13.
+Review Phases 01–13; choose whether any provider app is worth automating (terms, own account); try an active trip on an iPhone (PWA, screen lock); create and restrict a Google Routes API key; register an Open Charge Map key; decide on a live availability source; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); decide on address search; then `phases/PHASE-FUTURE.md`.
 
 ## Rules
 

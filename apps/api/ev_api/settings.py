@@ -32,5 +32,11 @@ class Settings(BaseSettings):
     ocm_page_pause_s: float = 2.0
     station_sync_interval_s: int = 24 * 3600
 
+    # Android worker (live availability from a provider app, specs/ANDROID-ARTEMIS.md).
+    # Empty URL = off. A deterministic poll: the worker must not run an LLM agent per request.
+    android_worker_url: str = ""
+    android_worker_token: str = ""
+    android_worker_interval_s: int = 600
+
 
 settings = Settings()

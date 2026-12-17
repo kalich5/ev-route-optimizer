@@ -1,4 +1,4 @@
-"""Background worker: TeslaMate MQTT live state, periodic historical import, station sync.
+"""Background worker: TeslaMate live state and import, station sync, Android worker poll.
 
 Run: python -m ev_api.worker. With nothing configured it logs and idles, so the
 container can stay up in deployments without TeslaMate or a station source.
@@ -12,11 +12,12 @@ import time
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
+from ev_api.adapters.android_worker.client import AndroidWorkerProvider
 from ev_api.adapters.openchargemap.client import OpenChargeMapProvider
 from ev_api.adapters.teslamate import mqtt as tm_mqtt
 from ev_api.adapters.teslamate.source import SOURCE_SYSTEM, TeslaMateSource, make_engine
 from ev_api.db import SessionLocal
-from ev_api.modules.stations.service import sync_region
+from ev_api.modules.stations.service import apply_availability, sync_region
 from ev_api.modules.telemetry.importer import run_import
 from ev_api.modules.telemetry.live import LiveStateBuffer
 from ev_api.modules.telemetry.service import linked_vehicle_ids
@@ -61,8 +62,13 @@ def main() -> None:
     if any(not re.fullmatch(r"[A-Z]{2}", r) for r in regions):
         # An empty or odd code could make the provider sweep the whole world.
         raise SystemExit(f"OCM_COUNTRIES must be ISO country codes, got {settings.ocm_countries!r}")
-    if not (settings.teslamate_mqtt_host or settings.teslamate_db_url or stations):
-        log.info("Nothing configured (TESLAMATE_*, OCM_API_KEY empty); worker idle")
+    android = (
+        AndroidWorkerProvider(settings.android_worker_url, settings.android_worker_token)
+        if settings.android_worker_url
+        else None
+    )
+    if not (settings.teslamate_mqtt_host or settings.teslamate_db_url or stations or android):
+        log.info("Nothing configured (TESLAMATE_*, OCM_API_KEY, ANDROID_*); worker idle")
         while True:
             time.sleep(3600)
 
@@ -75,7 +81,7 @@ def main() -> None:
         else None
     )
 
-    next_import = next_station_sync = 0.0
+    next_import = next_station_sync = next_android = 0.0
     while True:
         try:
             with SessionLocal() as db:
@@ -128,6 +134,14 @@ def main() -> None:
             except Exception:
                 log.exception("Station sync failed")
                 next_station_sync = time.monotonic() + 3600
+        if android is not None and time.monotonic() >= next_android:
+            # Own try: the optional Android worker must never affect anything else.
+            try:
+                with SessionLocal() as db:
+                    log.info("Android availability: %s stations", apply_availability(db, android))
+            except Exception:
+                log.exception("Android worker poll failed")
+            next_android = time.monotonic() + settings.android_worker_interval_s
         time.sleep(settings.live_flush_interval_s)
 
 

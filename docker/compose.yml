@@ -58,6 +58,9 @@ services:
       # Station sync (only the worker calls charging providers, never ev-api).
       OCM_API_KEY: ${OCM_API_KEY:-}
       OCM_COUNTRIES: ${OCM_COUNTRIES:-CZ}
+      # Optional live availability from the Android worker; empty URL = off.
+      ANDROID_WORKER_URL: ${ANDROID_WORKER_URL:-}
+      ANDROID_WORKER_TOKEN: ${ANDROID_WORKER_TOKEN:-}
     depends_on:
       ev-migrate:
         condition: service_completed_successfully
