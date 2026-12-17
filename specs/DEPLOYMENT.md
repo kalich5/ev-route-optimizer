@@ -109,9 +109,10 @@ Izolace selhání je na úrovni fyzických strojů: restart/upgrade Proxmoxu nez
 
 ## Deploy a aktualizace
 
-- CI (GitHub Actions) postaví image a nahraje do registry (GHCR).
-- Na VM: `git pull` (compose + konfigurace) → `docker compose pull` → `docker compose up -d`; `ev-migrate` proběhne před `ev-api`.
-- Rollback = předchozí tag image; migrace musí být zpětně kompatibilní alespoň o jednu verzi.
+- CI (GitHub Actions) ověří build imagí a migrace na PostGIS; image do registry nenahrává.
+- Na VM: `git pull` → `docker compose up -d --build`; image se staví přímo na VM, `ev-migrate` proběhne před `ev-api`.
+- Rollback = `git checkout <předchozí commit>` + `docker compose up -d --build`; migrace musí být zpětně kompatibilní alespoň o jednu verzi.
+- Registry (GHCR) lze doplnit později, pokud bude build na VM pomalý.
 
 ## Provoz
 

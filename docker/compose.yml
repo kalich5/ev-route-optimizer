@@ -22,7 +22,7 @@ services:
 
   ev-migrate:
     build: ../apps/api
-    image: ${EV_IMAGE_PREFIX:-ev-route-optimizer}/ev-api:${EV_TAG:-local}
+    image: ev-route-optimizer/ev-api:local  # built once here, reused by ev-api
     command: ["alembic", "upgrade", "head"]
     environment: *api-env
     depends_on:
@@ -30,7 +30,7 @@ services:
         condition: service_healthy
 
   ev-api:
-    image: ${EV_IMAGE_PREFIX:-ev-route-optimizer}/ev-api:${EV_TAG:-local}
+    image: ev-route-optimizer/ev-api:local
     environment: *api-env
     depends_on:
       ev-migrate:
@@ -43,7 +43,7 @@ services:
 
   ev-web:
     build: ../apps/web
-    image: ${EV_IMAGE_PREFIX:-ev-route-optimizer}/ev-web:${EV_TAG:-local}
+    image: ev-route-optimizer/ev-web:local
     depends_on:
       ev-api:
         condition: service_healthy

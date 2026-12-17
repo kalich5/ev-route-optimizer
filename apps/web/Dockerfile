@@ -6,7 +6,6 @@ COPY . .
 RUN npm run build
 
 FROM node:24-alpine
-LABEL org.opencontainers.image.source=https://github.com/kalich5/ev-route-optimizer
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./

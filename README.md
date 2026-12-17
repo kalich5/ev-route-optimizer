@@ -78,6 +78,6 @@ docker compose -f docker/compose.yml exec ev-api python -m ev_api.cli create-adm
 See `specs/DEPLOYMENT.md`. On the VM, with `docker/.env` filled in (chmod 600):
 
 ```bash
-docker compose -f docker/compose.yml -f docker/compose.prod.yml pull
-docker compose -f docker/compose.yml -f docker/compose.prod.yml up -d
+git pull
+docker compose -f docker/compose.yml -f docker/compose.prod.yml up -d --build
 ```
