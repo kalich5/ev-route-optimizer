@@ -265,6 +265,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/routes/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare Scenarios */
+        post: operations["compare_scenarios_routes_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -370,6 +387,13 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LatLngIn */
+        LatLngIn: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+        };
         /** LiveStateOut */
         LiveStateOut: {
             /** Source System */
@@ -436,6 +460,64 @@ export interface components {
          * @enum {string}
          */
         Role: "ADMIN" | "FAMILY_MEMBER" | "USER";
+        /** RouteOptionOut */
+        RouteOptionOut: {
+            /** Distance M */
+            distance_m: number;
+            /** Duration S */
+            duration_s: number;
+            /** Static Duration S */
+            static_duration_s: number;
+            /** Traffic Delay S */
+            traffic_delay_s: number;
+            /** Polyline */
+            polyline: string;
+            /** Labels */
+            labels: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /** Routes */
+            routes: components["schemas"]["RouteOptionOut"][];
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** Cached */
+            cached: boolean;
+            /** Stale */
+            stale: boolean;
+            /** Arrival At */
+            arrival_at: string | null;
+            /** Fastest Duration S */
+            fastest_duration_s: number | null;
+            /** Slower Than Best S */
+            slower_than_best_s: number | null;
+        };
+        /** ScenariosIn */
+        ScenariosIn: {
+            origin: components["schemas"]["LatLngIn"];
+            destination: components["schemas"]["LatLngIn"];
+            /** Departures */
+            departures?: string[];
+        };
+        /** ScenariosOut */
+        ScenariosOut: {
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioOut"][];
+            /** Fastest Index */
+            fastest_index: number | null;
+            /** Earliest Arrival Index */
+            earliest_arrival_index: number | null;
+        };
         /** TeslaMateLink */
         TeslaMateLink: {
             /**
@@ -1258,6 +1340,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChargingCurveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_scenarios_routes_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenariosIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,7 @@
 """Imports every module's models so Base.metadata is complete (Alembic, tests)."""
 
 from ev_api.db import Base
+from ev_api.modules.routing.models import RouteCacheEntry
 from ev_api.modules.telemetry.models import (
     ChargeCurvePoint,
     ChargingSession,
@@ -19,6 +20,7 @@ __all__ = [
     "ChargingSession",
     "ImportCursor",
     "LiveState",
+    "RouteCacheEntry",
     "TeslaMateCarLink",
     "Trip",
     "TripEvaluation",

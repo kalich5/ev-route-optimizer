@@ -93,6 +93,13 @@ Na straně EV:
 
 Izolace selhání je na úrovni fyzických strojů: restart/upgrade Proxmoxu nezastaví TeslaMate a naopak.
 
+## Google Routes API
+
+- Klíč `GOOGLE_ROUTES_API_KEY` jen v `.env` (chmod 600); dostává ho pouze `ev-api`. Prázdný = plánování tras vrací 503, zbytek aplikace běží.
+- V Google Cloud console (dělá vlastník účtu): omezit klíč jen na Routes API a na veřejnou IP domácnosti; nastavit denní kvótu na Compute Routes a rozpočtové upozornění.
+- Cena: každý odjezd ve scénáři = 1 požadavek SKU Pro (`TRAFFIC_AWARE`), alternativní trasy v něm jsou zdarma; měsíčně 5 000 požadavků Pro zdarma. API omezuje na 6 odjezdů na požadavek a výsledky cachuje (10 min pro blízký odjezd, 6 h pro vzdálený).
+- Výpadek / vyčerpaná kvóta: vrátí se prošlý výsledek z cache s příznakem `stale`, jinak 503.
+
 ## Bezpečnost
 
 - Žádný port forward na routeru; veřejný vstup jen přes Cloudflare Tunnel.

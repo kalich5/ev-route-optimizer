@@ -20,7 +20,7 @@ export default function Home() {
           <Card sx={{ minHeight: { xs: 220, lg: "calc(100dvh - 160px)" } }}>
             <CardContent>
               <Typography variant="h6">Mapa</Typography>
-              <Typography color="text.secondary">Přijde ve fázi 06.</Typography>
+              <Typography color="text.secondary">Přijde s plánováním trasy.</Typography>
             </CardContent>
           </Card>
         </Grid>

@@ -22,5 +22,8 @@ class Settings(BaseSettings):
     # Live state older than this is shown with a stale warning.
     live_stale_after_s: int = 6 * 3600
 
+    # Google Routes API key (restrict it to the Routes API). Empty = routing off (503).
+    google_routes_api_key: str = ""
+
 
 settings = Settings()

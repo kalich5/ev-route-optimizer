@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
-from ev_api.http import auth, telemetry, users, vehicle_intel, vehicles
+from ev_api.http import auth, routes, telemetry, users, vehicle_intel, vehicles
 from ev_api.settings import settings
 
 app = FastAPI(title="EV Route Optimizer API")
@@ -32,3 +32,4 @@ app.include_router(users.router)
 app.include_router(vehicles.router)
 app.include_router(telemetry.router)
 app.include_router(vehicle_intel.router)
+app.include_router(routes.router)

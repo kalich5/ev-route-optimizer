@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`05-VEHICLE-INTELLIGENCE` (implemented, awaiting review)
+`06-GOOGLE-ROUTES` (implemented, awaiting review)
 
 ## Overall state
 
@@ -24,6 +24,13 @@ Phase 00:
 - remaining: first `docker compose up` on the VM itself
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
+
+Phase 06 (implemented, awaiting review):
+- routing module + Google Routes adapter: traffic-aware driving routes with alternatives, distance, duration, static duration, traffic delay, geometry (`specs/ROUTING.md`)
+- `POST /routes/scenarios`: up to 6 departures compared (fastest, earliest arrival, delay vs best); cached in `routing_cache` with dedup and stale fallback when Google is down
+- `GOOGLE_ROUTES_API_KEY` only for `ev-api`; empty = 503; key restriction, daily quota and budget alert in Google Cloud are for the account owner (`specs/DEPLOYMENT.md`)
+- tested with a fake transport shaped by the official docs; never called the real Google API
+- not yet: charging / cost / arrival SoC in the comparison (Phase 09), map UI (tile provider to decide), cache purge
 
 Phase 05 (implemented, awaiting review):
 - trip energy from TeslaMate rated range x `cars.efficiency`; DC charging curve points (max kW per SoC per session) imported from `charges`
@@ -62,7 +69,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–05; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 06.
+Review Phases 01–06; create and restrict a Google Routes API key; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 07.
 
 ## Rules
 

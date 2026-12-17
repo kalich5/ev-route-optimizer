@@ -31,7 +31,10 @@ services:
 
   ev-api:
     image: ev-route-optimizer/ev-api:local
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # Only ev-api calls Google; empty = routing returns 503.
+      GOOGLE_ROUTES_API_KEY: ${GOOGLE_ROUTES_API_KEY:-}
     depends_on:
       ev-migrate:
         condition: service_completed_successfully

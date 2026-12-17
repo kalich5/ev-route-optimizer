@@ -1218,6 +1218,65 @@
           }
         }
       }
+    },
+    "/routes/scenarios": {
+      "post": {
+        "tags": [
+          "routing"
+        ],
+        "summary": "Compare Scenarios",
+        "operationId": "compare_scenarios_routes_scenarios_post",
+        "parameters": [
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenariosIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1547,6 +1606,28 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "LatLngIn": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "title": "LatLngIn"
+      },
       "LiveStateOut": {
         "properties": {
           "source_system": {
@@ -1809,6 +1890,195 @@
           "USER"
         ],
         "title": "Role"
+      },
+      "RouteOptionOut": {
+        "properties": {
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "static_duration_s": {
+            "type": "number",
+            "title": "Static Duration S"
+          },
+          "traffic_delay_s": {
+            "type": "number",
+            "title": "Traffic Delay S"
+          },
+          "polyline": {
+            "type": "string",
+            "title": "Polyline"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "duration_s",
+          "static_duration_s",
+          "traffic_delay_s",
+          "polyline",
+          "labels",
+          "warnings"
+        ],
+        "title": "RouteOptionOut"
+      },
+      "ScenarioOut": {
+        "properties": {
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteOptionOut"
+            },
+            "type": "array",
+            "title": "Routes"
+          },
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fetched At"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "arrival_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival At"
+          },
+          "fastest_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fastest Duration S"
+          },
+          "slower_than_best_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slower Than Best S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "departure_at",
+          "routes",
+          "fetched_at",
+          "cached",
+          "stale",
+          "arrival_at",
+          "fastest_duration_s",
+          "slower_than_best_s"
+        ],
+        "title": "ScenarioOut"
+      },
+      "ScenariosIn": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/LatLngIn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/LatLngIn"
+          },
+          "departures": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Departures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination"
+        ],
+        "title": "ScenariosIn"
+      },
+      "ScenariosOut": {
+        "properties": {
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioOut"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "fastest_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fastest Index"
+          },
+          "earliest_arrival_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Arrival Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenarios",
+          "fastest_index",
+          "earliest_arrival_index"
+        ],
+        "title": "ScenariosOut"
       },
       "TeslaMateLink": {
         "properties": {
