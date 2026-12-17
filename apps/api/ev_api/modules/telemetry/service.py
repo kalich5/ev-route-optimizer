@@ -1,5 +1,6 @@
 import uuid
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -7,9 +8,11 @@ from sqlalchemy.orm import Session
 
 from ev_api.db import utcnow
 from ev_api.modules.telemetry.models import (
+    ChargeCurvePoint,
     ChargingSession,
     ImportCursor,
     LiveState,
+    Quality,
     TeslaMateCarLink,
     Trip,
 )
@@ -20,6 +23,62 @@ from ev_api.modules.telemetry.schemas import LiveStateOut
 
 class CarAlreadyLinked(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class TripSample:
+    """What vehicle_intel learns consumption from (read-only view over imported trips)."""
+
+    trip_id: uuid.UUID
+    started_at: datetime
+    distance_m: float
+    duration_s: int
+    outside_temp_c: float | None
+    energy_kwh: float
+
+
+def trip_samples(db: Session, vehicle_id: uuid.UUID) -> list[TripSample]:
+    """VALID trips with known energy, distance and duration, oldest first."""
+    rows = db.execute(
+        select(
+            Trip.id,
+            Trip.started_at,
+            Trip.distance_m,
+            Trip.duration_s,
+            Trip.outside_temp_avg_c,
+            Trip.energy_used_kwh,
+        )
+        .where(
+            Trip.vehicle_id == vehicle_id,
+            Trip.quality == Quality.VALID,
+            Trip.energy_used_kwh.is_not(None),
+            Trip.distance_m > 0,
+            Trip.duration_s > 0,
+        )
+        .order_by(Trip.started_at)
+    )
+    # The WHERE clause guarantees the nullable columns used here are set.
+    return [
+        TripSample(trip_id, started, float(dist or 0), int(dur or 0), temp, float(energy or 0))
+        for trip_id, started, dist, dur, temp, energy in rows
+    ]
+
+
+def curve_points(db: Session, vehicle_id: uuid.UUID) -> list[tuple[uuid.UUID, int, float]]:
+    """(session_id, soc_pct, power_kw) from VALID DC sessions of the vehicle."""
+    rows = db.execute(
+        select(ChargeCurvePoint.session_id, ChargeCurvePoint.soc_pct, ChargeCurvePoint.power_kw)
+        .join(ChargingSession, ChargingSession.id == ChargeCurvePoint.session_id)
+        .where(
+            ChargingSession.vehicle_id == vehicle_id,
+            ChargingSession.quality == Quality.VALID,
+        )
+    )
+    return [(session_id, soc, power) for session_id, soc, power in rows]
+
+
+def linked_vehicle_ids(db: Session) -> list[uuid.UUID]:
+    return list(db.scalars(select(TeslaMateCarLink.vehicle_id)))
 
 
 def live_state(db: Session, vehicle_id: uuid.UUID, stale_after_s: int) -> LiveStateOut | None:

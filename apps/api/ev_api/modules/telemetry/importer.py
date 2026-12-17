@@ -10,12 +10,14 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
+from typing import cast
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ev_api.db import utcnow
 from ev_api.modules.telemetry.models import (
+    ChargeCurvePoint,
     ChargingSession,
     ImportCursor,
     Quality,
@@ -29,7 +31,7 @@ from ev_api.modules.vehicles.models import Vehicle
 log = logging.getLogger(__name__)
 
 STUCK_AFTER = timedelta(hours=48)
-_NOT_COLUMNS = {"source_car_id"}
+_NOT_COLUMNS = {"source_car_id", "curve"}
 
 
 @dataclass
@@ -54,7 +56,7 @@ def _upsert(
     record: TripRecord | ChargeRecord,
     vehicle_id: uuid.UUID,
     quality: tuple[Quality, str | None],
-) -> None:
+) -> Trip | ChargingSession:
     values = {k: v for k, v in asdict(record).items() if k not in _NOT_COLUMNS}
     values |= {
         "vehicle_id": vehicle_id,
@@ -62,17 +64,24 @@ def _upsert(
         "quality": quality[0],
         "quality_reason": quality[1],
     }
-    row = db.scalar(
-        select(model).where(
-            model.source_system == record.source_system,
-            model.source_entity_id == record.source_entity_id,
-        )
+    # select(model) is typed as Base by SQLAlchemy; it is always `model` here.
+    row = cast(
+        Trip | ChargingSession | None,
+        db.scalar(
+            select(model).where(
+                model.source_system == record.source_system,
+                model.source_entity_id == record.source_entity_id,
+            )
+        ),
     )
     if row is None:
-        db.add(model(**values))
+        created: Trip | ChargingSession = model(**values)
+        db.add(created)
+        return created
     else:
         for key, value in values.items():
             setattr(row, key, value)
+    return row
 
 
 def _import_batch[R: (TripRecord, ChargeRecord)](
@@ -111,7 +120,13 @@ def _import_car(
         _upsert(db, Trip, trip, vehicle_id, assess_trip(trip))
 
     def store_charge(charge: ChargeRecord) -> None:
-        _upsert(db, ChargingSession, charge, vehicle_id, assess_charge(charge, battery_kwh))
+        row = _upsert(db, ChargingSession, charge, vehicle_id, assess_charge(charge, battery_kwh))
+        db.flush()
+        db.execute(delete(ChargeCurvePoint).where(ChargeCurvePoint.session_id == row.id))
+        db.add_all(
+            ChargeCurvePoint(session_id=row.id, soc_pct=p.soc_pct, power_kw=p.power_kw)
+            for p in charge.curve
+        )
 
     cursor = _cursor(db, source.source_system, "trips", car_id)
     trips = source.trips_after(car_id, cursor.last_source_id, batch_size)

@@ -231,10 +231,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{vehicle_id}/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consumption */
+        get: operations["get_consumption_vehicles__vehicle_id__consumption_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle_id}/charging-curve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Charging Curve */
+        get: operations["get_charging_curve_vehicles__vehicle_id__charging_curve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ChargingCurveOut */
+        ChargingCurveOut: {
+            /** Model Version */
+            model_version: string;
+            /**
+             * Fitted At
+             * Format: date-time
+             */
+            fitted_at: string;
+            /** Sessions */
+            sessions: number;
+            /** Bands */
+            bands: components["schemas"]["CurveBandOut"][];
+        };
         /** ChargingSessionOut */
         ChargingSessionOut: {
             /**
@@ -273,6 +321,49 @@ export interface components {
             source_system: string;
             /** Source Entity Id */
             source_entity_id: string;
+        };
+        /** ConsumptionOut */
+        ConsumptionOut: {
+            /** Model Version */
+            model_version: string;
+            /**
+             * Fitted At
+             * Format: date-time
+             */
+            fitted_at: string;
+            /** Wh Per Km */
+            wh_per_km: number | null;
+            /** Basis */
+            basis: ("temperature_speed" | "temperature" | "overall") | null;
+            /** Trips */
+            trips: number;
+            /** Distance Km */
+            distance_km: number;
+            /** Confidence */
+            confidence: number;
+            /** Trips Used */
+            trips_used: number;
+            errors: components["schemas"]["ErrorStatsOut"];
+        };
+        /** CurveBandOut */
+        CurveBandOut: {
+            /** Soc Pct */
+            soc_pct: number;
+            /** Power Kw */
+            power_kw: number;
+            /** Sessions */
+            sessions: number;
+        };
+        /** ErrorStatsOut */
+        ErrorStatsOut: {
+            /** Evaluated Trips */
+            evaluated_trips: number;
+            /** Bias Wh Per Km */
+            bias_wh_per_km: number | null;
+            /** Mae Wh Per Km */
+            mae_wh_per_km: number | null;
+            /** Recent Mae Wh Per Km */
+            recent_mae_wh_per_km: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1097,6 +1188,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_consumption_vehicles__vehicle_id__consumption_get: {
+        parameters: {
+            query?: {
+                /** @description Outside °C */
+                temp_c?: number | null;
+                /** @description Average km/h */
+                speed_kmh?: number | null;
+            };
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_charging_curve_vehicles__vehicle_id__charging_curve_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: {
+                ev_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingCurveOut"];
+                };
             };
             /** @description Validation Error */
             422: {

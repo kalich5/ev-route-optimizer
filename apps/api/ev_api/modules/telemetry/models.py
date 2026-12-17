@@ -75,6 +75,7 @@ class Trip(_Imported, Base):
     speed_max_mps: Mapped[float | None]
     ascent_m: Mapped[int | None]
     descent_m: Mapped[int | None]
+    energy_used_kwh: Mapped[float | None]
 
 
 class ChargingSession(_Imported, Base):
@@ -95,6 +96,24 @@ class ChargingSession(_Imported, Base):
     outside_temp_avg_c: Mapped[float | None]
     latitude: Mapped[float | None]
     longitude: Mapped[float | None]
+
+
+class ChargeCurvePoint(Base):
+    """Observed DC charging power per SoC percent within one charging session."""
+
+    __tablename__ = "telemetry_charge_curve_points"
+
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        # Explicit name: the conventional one exceeds PostgreSQL's 63-character limit.
+        ForeignKey(
+            "telemetry_charging_sessions.id",
+            ondelete="CASCADE",
+            name="fk_charge_curve_points_session",
+        ),
+        primary_key=True,
+    )
+    soc_pct: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    power_kw: Mapped[float]
 
 
 class LiveState(Base):

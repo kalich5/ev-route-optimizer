@@ -7,11 +7,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Engine, Row, create_engine, select
+from sqlalchemy import Engine, Row, create_engine, func, select
 from sqlalchemy.engine import make_url
 
-from ev_api.adapters.teslamate.schema import charging_processes, drives, positions
-from ev_api.modules.telemetry.records import ChargeRecord, TripRecord
+from ev_api.adapters.teslamate.schema import cars, charges, charging_processes, drives, positions
+from ev_api.modules.telemetry.records import ChargeRecord, CurvePoint, TripRecord
 
 SOURCE_SYSTEM = "teslamate"
 
@@ -41,6 +41,19 @@ def _seconds(minutes: int | None) -> int | None:
     return None if minutes is None else minutes * 60
 
 
+MIN_RANGE_LOSS_KM = 0.1  # same eligibility rule as TeslaMate's own efficiency dashboards
+
+
+def _energy_kwh(row: Row[Any]) -> float | None:
+    """TeslaMate's consumption formula: rated range lost (km) x cars.efficiency (kWh/km)."""
+    if None in (row.start_rated_range_km, row.end_rated_range_km, row.efficiency):
+        return None
+    loss_km = float(row.start_rated_range_km) - float(row.end_rated_range_km)
+    if row.distance is None or loss_km < MIN_RANGE_LOSS_KM:
+        return None
+    return loss_km * float(row.efficiency)
+
+
 def trip_from_row(row: Row[Any]) -> TripRecord:
     started = _utc(row.start_date)
     assert started is not None, "TeslaMate drive without start_date"
@@ -63,10 +76,11 @@ def trip_from_row(row: Row[Any]) -> TripRecord:
         speed_max_mps=_num(row.speed_max, 1 / 3.6),
         ascent_m=row.ascent,
         descent_m=row.descent,
+        energy_used_kwh=_energy_kwh(row),
     )
 
 
-def charge_from_row(row: Row[Any]) -> ChargeRecord:
+def charge_from_row(row: Row[Any], curve: tuple[CurvePoint, ...] = ()) -> ChargeRecord:
     started = _utc(row.start_date)
     assert started is not None, "TeslaMate charging process without start_date"
     return ChargeRecord(
@@ -83,6 +97,7 @@ def charge_from_row(row: Row[Any]) -> ChargeRecord:
         outside_temp_avg_c=_num(row.outside_temp_avg),
         latitude=_num(row.latitude),
         longitude=_num(row.longitude),
+        curve=curve,
     )
 
 
@@ -98,9 +113,11 @@ class TeslaMateSource:
         query = (
             select(
                 drives,
+                cars.c.efficiency,
                 start.c.battery_level.label("start_soc"),
                 end.c.battery_level.label("end_soc"),
             )
+            .outerjoin(cars, cars.c.id == drives.c.car_id)
             .outerjoin(start, start.c.id == drives.c.start_position_id)
             .outerjoin(end, end.c.id == drives.c.end_position_id)
             .where(drives.c.car_id == car_id, drives.c.id > after_id)
@@ -119,4 +136,30 @@ class TeslaMateSource:
             .limit(limit)
         )
         with self.engine.connect() as conn:
-            return [charge_from_row(row) for row in conn.execute(query)]
+            rows = list(conn.execute(query))
+            finished = [row.id for row in rows if row.end_date is not None]
+            curves = self._curves(conn, finished) if finished else {}
+        return [charge_from_row(row, curves.get(row.id, ())) for row in rows]
+
+    @staticmethod
+    def _curves(conn: Any, process_ids: list[int]) -> dict[int, tuple[CurvePoint, ...]]:
+        """One point per process and SoC (max power), DC only; aggregated on the Pi side."""
+        query = (
+            select(
+                charges.c.charging_process_id,
+                charges.c.battery_level,
+                func.max(charges.c.charger_power).label("power"),
+            )
+            .where(
+                charges.c.charging_process_id.in_(process_ids),
+                charges.c.fast_charger_present.is_(True),
+                charges.c.battery_level.is_not(None),
+                charges.c.charger_power > 0,
+            )
+            .group_by(charges.c.charging_process_id, charges.c.battery_level)
+            .order_by(charges.c.charging_process_id, charges.c.battery_level)
+        )
+        points: dict[int, list[CurvePoint]] = {}
+        for process_id, soc, power in conn.execute(query):
+            points.setdefault(process_id, []).append(CurvePoint(soc, float(power)))
+        return {pid: tuple(p) for pid, p in points.items()}

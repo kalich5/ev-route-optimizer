@@ -2,7 +2,7 @@
 
 ## Current phase
 
-`04-TESLAMATE` (implemented, awaiting review)
+`05-VEHICLE-INTELLIGENCE` (implemented, awaiting review)
 
 ## Overall state
 
@@ -25,13 +25,23 @@ Phase 00:
 - remaining: run API tests with `TEST_DATABASE_URL` on the VM's PostgreSQL (migrations/tests so far ran only on SQLite)
 - CI runs on push/PR (public repo); same api + web checks locally via `scripts/check.ps1`
 
+Phase 05 (implemented, awaiting review):
+- trip energy from TeslaMate rated range x `cars.efficiency`; DC charging curve points (max kW per SoC per session) imported from `charges`
+- migration 0004 resets import cursors, so the next worker run re-imports history to fill energy and curves
+- consumption model `binned-v1`: own trips only, temperature x speed buckets with fallback, confidence, sample count, model version, fitted time
+- out-of-sample error tracking per trip (each predicted only from earlier trips), bias / MAE on the model
+- charging curve = p90 across DC sessions per SoC; API `GET /vehicles/{id}/consumption`, `GET /vehicles/{id}/charging-curve`
+- details and what is not modelled yet in `specs/VEHICLE-INTELLIGENCE.md`; not run against real TeslaMate data yet
+- TeslaMate recalculating `efficiency` later does not reach trips already imported
+- worker smoke-tested against a seeded TeslaMate-shaped SQLite (import -> refit); a vehicle whose car is unlinked keeps its last snapshot (stale, not refit)
+
 Phase 04 (implemented, awaiting review):
 - telemetry module + TeslaMate adapter: read-only PostgreSQL import of drives and charging sessions, MQTT live state, provenance and data quality on every record (`specs/TESLAMATE.md`)
 - `ev-worker` service (same image); idles when `TESLAMATE_*` is empty, survives TeslaMate/Pi outages
 - API: live state with stale flag, trips, charging sessions, admin-only TeslaMate link per vehicle
 - tested against a TeslaMate-shaped fixture DB (SQLite); never run against the real Pi yet
 - a finished record is never re-read: later edits in TeslaMate (recalculated energy, merged drives) do not reach the import; relinking a car replays its history
-- not yet: per-sample charging curves and positions (Phase 05), Redis, UI for live SoC / trips
+- not yet: positions, Redis, UI for live SoC / trips
 
 Phase 03 (implemented, awaiting review):
 - Next.js + MUI shell, Czech UI; Light / Dark / Auto theme stored per device, no flash on load
@@ -52,7 +62,7 @@ Phase 01 (drafted, awaiting review): module boundaries, ports, data flows, failu
 
 ## Next action
 
-Review Phases 01–04; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import; then Phase 05 Vehicle Intelligence.
+Review Phases 01–05; install the PWA on an iPhone/iPad; on the VM: Docker startup, tests on PostgreSQL, Pi read-only access (`ev_reader` role, MQTT ACL) and the first real TeslaMate import (check the fitted consumption against TeslaMate's dashboards); then Phase 06.
 
 ## Rules
 

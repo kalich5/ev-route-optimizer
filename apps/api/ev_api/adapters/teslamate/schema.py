@@ -4,9 +4,28 @@ never created or migrated by this application. TeslaMate timestamps are UTC stor
 time zone.
 """
 
-from sqlalchemy import Column, DateTime, Float, Integer, MetaData, Numeric, Table
+from sqlalchemy import Boolean, Column, DateTime, Float, Integer, MetaData, Numeric, Table
 
 metadata = MetaData()
+
+# efficiency: kWh per km of rated range (nullable in TeslaMate).
+cars = Table(
+    "cars",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("efficiency", Float),
+)
+
+# Per-sample charging log; indexed on charging_process_id upstream (add_fkey_indexes).
+charges = Table(
+    "charges",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("charging_process_id", Integer),
+    Column("battery_level", Integer),
+    Column("charger_power", Integer),
+    Column("fast_charger_present", Boolean),
+)
 
 positions = Table(
     "positions",

@@ -1060,10 +1060,200 @@
           }
         }
       }
+    },
+    "/vehicles/{vehicle_id}/consumption": {
+      "get": {
+        "tags": [
+          "vehicle intelligence"
+        ],
+        "summary": "Get Consumption",
+        "operationId": "get_consumption_vehicles__vehicle_id__consumption_get",
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "temp_c",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 60,
+                  "minimum": -50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Outside °C",
+              "title": "Temp C"
+            },
+            "description": "Outside °C"
+          },
+          {
+            "name": "speed_kmh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 250,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average km/h",
+              "title": "Speed Kmh"
+            },
+            "description": "Average km/h"
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/{vehicle_id}/charging-curve": {
+      "get": {
+        "tags": [
+          "vehicle intelligence"
+        ],
+        "summary": "Get Charging Curve",
+        "operationId": "get_charging_curve_vehicles__vehicle_id__charging_curve_get",
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "ev_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ev Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingCurveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ChargingCurveOut": {
+        "properties": {
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "fitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fitted At"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/CurveBandOut"
+            },
+            "type": "array",
+            "title": "Bands"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_version",
+          "fitted_at",
+          "sessions",
+          "bands"
+        ],
+        "title": "ChargingCurveOut"
+      },
       "ChargingSessionOut": {
         "properties": {
           "id": {
@@ -1199,6 +1389,150 @@
           "source_entity_id"
         ],
         "title": "ChargingSessionOut"
+      },
+      "ConsumptionOut": {
+        "properties": {
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "fitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fitted At"
+          },
+          "wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wh Per Km"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "temperature_speed",
+                  "temperature",
+                  "overall"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "trips_used": {
+            "type": "integer",
+            "title": "Trips Used"
+          },
+          "errors": {
+            "$ref": "#/components/schemas/ErrorStatsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_version",
+          "fitted_at",
+          "wh_per_km",
+          "basis",
+          "trips",
+          "distance_km",
+          "confidence",
+          "trips_used",
+          "errors"
+        ],
+        "title": "ConsumptionOut"
+      },
+      "CurveBandOut": {
+        "properties": {
+          "soc_pct": {
+            "type": "integer",
+            "title": "Soc Pct"
+          },
+          "power_kw": {
+            "type": "number",
+            "title": "Power Kw"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "soc_pct",
+          "power_kw",
+          "sessions"
+        ],
+        "title": "CurveBandOut"
+      },
+      "ErrorStatsOut": {
+        "properties": {
+          "evaluated_trips": {
+            "type": "integer",
+            "title": "Evaluated Trips"
+          },
+          "bias_wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bias Wh Per Km"
+          },
+          "mae_wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae Wh Per Km"
+          },
+          "recent_mae_wh_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Mae Wh Per Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluated_trips",
+          "bias_wh_per_km",
+          "mae_wh_per_km",
+          "recent_mae_wh_per_km"
+        ],
+        "title": "ErrorStatsOut"
       },
       "HTTPValidationError": {
         "properties": {

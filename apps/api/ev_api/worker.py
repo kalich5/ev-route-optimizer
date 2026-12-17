@@ -16,6 +16,8 @@ from ev_api.adapters.teslamate.source import SOURCE_SYSTEM, TeslaMateSource, mak
 from ev_api.db import SessionLocal
 from ev_api.modules.telemetry.importer import run_import
 from ev_api.modules.telemetry.live import LiveStateBuffer
+from ev_api.modules.telemetry.service import linked_vehicle_ids
+from ev_api.modules.vehicle_intel.service import refit
 from ev_api.settings import settings
 
 log = logging.getLogger("ev_api.worker")
@@ -72,11 +74,29 @@ def main() -> None:
                 buffer.flush(db)
                 if source is not None and time.monotonic() >= next_import:
                     # Several batches per run, still bounded so the Pi is never hammered.
+                    imported = 0
                     for _ in range(25):
                         stats = run_import(db, source, settings.teslamate_import_batch)
                         log.info("TeslaMate import: %s", stats)
+                        imported += stats.trips + stats.charges
                         if not (stats.trips or stats.charges or stats.skipped_stuck):
                             break
+                    if imported:
+                        # shortcut: refits every linked vehicle; scope to changed ones if slow.
+                        # shortcut: a failed refit is retried only after the next import with rows.
+                        for vehicle_id in linked_vehicle_ids(db):
+                            try:
+                                snapshot = refit(db, vehicle_id)
+                            except Exception:
+                                db.rollback()
+                                log.exception("Refit of vehicle %s failed", vehicle_id)
+                                continue
+                            log.info(
+                                "Refit %s: %s trips, MAE %s Wh/km",
+                                vehicle_id,
+                                snapshot.trips_used,
+                                snapshot.mae_wh_per_km,
+                            )
                     next_import = time.monotonic() + settings.teslamate_import_interval_s
         except Exception:
             # TeslaMate/Pi outage must not kill the worker; retry on the next tick.

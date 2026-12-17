@@ -11,6 +11,14 @@ from typing import Protocol
 
 
 @dataclass(frozen=True)
+class CurvePoint:
+    """Highest charging power observed at one SoC percent within one DC session."""
+
+    soc_pct: int
+    power_kw: float
+
+
+@dataclass(frozen=True)
 class TripRecord:
     source_system: str
     source_entity_id: str
@@ -30,6 +38,7 @@ class TripRecord:
     speed_max_mps: float | None
     ascent_m: int | None
     descent_m: int | None
+    energy_used_kwh: float | None  # battery energy consumed; None when the source cannot tell
 
 
 @dataclass(frozen=True)
@@ -47,6 +56,7 @@ class ChargeRecord:
     outside_temp_avg_c: float | None
     latitude: float | None
     longitude: float | None
+    curve: tuple[CurvePoint, ...] = ()  # DC fast charging only; empty for AC
 
 
 class TelemetrySource(Protocol):

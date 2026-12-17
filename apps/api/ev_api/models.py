@@ -2,6 +2,7 @@
 
 from ev_api.db import Base
 from ev_api.modules.telemetry.models import (
+    ChargeCurvePoint,
     ChargingSession,
     ImportCursor,
     LiveState,
@@ -9,16 +10,20 @@ from ev_api.modules.telemetry.models import (
     Trip,
 )
 from ev_api.modules.users.models import User, UserSession
+from ev_api.modules.vehicle_intel.models import TripEvaluation, VehicleModel
 from ev_api.modules.vehicles.models import Vehicle
 
 __all__ = [
     "Base",
+    "ChargeCurvePoint",
     "ChargingSession",
     "ImportCursor",
     "LiveState",
     "TeslaMateCarLink",
     "Trip",
+    "TripEvaluation",
     "User",
     "UserSession",
     "Vehicle",
+    "VehicleModel",
 ]
