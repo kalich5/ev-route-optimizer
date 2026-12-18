@@ -75,7 +75,7 @@ docker compose -f docker/compose.yml exec ev-api python -m ev_api.cli create-adm
 
 ## Production (home-server VM)
 
-See `specs/DEPLOYMENT.md`. On the VM, with `docker/.env` filled in (chmod 600):
+See `specs/DEPLOYMENT.md`; first bring-up step by step (Czech): `development/VM-RUNBOOK.md`. On the VM, with `docker/.env` filled in (chmod 600):
 
 ```bash
 git pull

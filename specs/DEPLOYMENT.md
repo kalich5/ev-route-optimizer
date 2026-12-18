@@ -117,12 +117,15 @@ Izolace selhání je na úrovni fyzických strojů: restart/upgrade Proxmoxu nez
 ## Zálohy
 
 - Proxmox: noční `vzdump` záloha celé VM (snapshot mode) na úložiště mimo systémový disk serveru, ideálně Proxmox Backup Server / NAS.
-- Snapshot běžícího Postgresu je jen crash-consistent → navíc noční `pg_dump` (custom format) zkopírovaný mimo VM, retence např. 7 denních / 4 týdenní / 6 měsíčních.
+- Snapshot běžícího Postgresu je jen crash-consistent → navíc noční `pg_dump` (custom format, `scripts/backup-db.sh`) zkopírovaný mimo VM, retence např. 7 denních / 4 týdenní / 6 měsíčních.
 - Obnovu z `pg_dump` vyzkoušet alespoň jednou před ostrým provozem.
 - Zálohuje se i `.env` (šifrovaně, mimo Git).
 - Zálohy TeslaMate na Raspberry Pi nejsou součástí tohoto projektu; EV si stejně drží vlastní normalizovanou kopii dat.
 
 ## Deploy a aktualizace
+
+První spuštění krok za krokem: `development/VM-RUNBOOK.md`.
+
 
 - CI (GitHub Actions) ověří build imagí a migrace na PostGIS; image do registry nenahrává.
 - Na VM: `git pull` → `docker compose up -d --build`; image se staví přímo na VM, `ev-migrate` proběhne před `ev-api`.
